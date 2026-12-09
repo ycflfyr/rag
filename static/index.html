@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>企业知识库 RAG 问答</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #f4f7fb; color: #172033; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin-bottom: 8px; }
+    .sub { color: #5d6b82; margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .card { background: #fff; border: 1px solid #e1e7f0; border-radius: 8px; padding: 18px; }
+    textarea { width: 100%; min-height: 90px; padding: 12px; border: 1px solid #cfd8e6; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+    button { border: 0; border-radius: 6px; padding: 10px 15px; margin: 8px 6px 0 0; background: #2563eb; color: #fff; cursor: pointer; }
+    button.secondary { background: #475569; }
+    .status { margin-top: 12px; color: #475569; white-space: pre-wrap; }
+    .answer { line-height: 1.7; white-space: pre-wrap; }
+    .source { border-left: 3px solid #93c5fd; padding: 8px 12px; margin-top: 10px; background: #f8fbff; }
+    .small { color: #64748b; font-size: 13px; }
+    code { background: #eef2ff; padding: 2px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>企业知识库 RAG 问答</h1>
+    <p class="sub">文档导入、知识库构建与检索问答</p>
+    <section class="grid">
+      <div class="card">
+        <h2>知识库管理</h2>
+        <input id="file" type="file" accept=".txt,.md,.pdf,.docx" />
+        <div><button onclick="upload()">导入文档</button><button class="secondary" onclick="rebuild()">重建知识库</button></div>
+        <div id="manageStatus" class="status"></div>
+        <h3>当前文档</h3><div id="docs" class="small">加载中...</div>
+      </div>
+      <div class="card">
+        <h2>知识库问答</h2>
+        <textarea id="question" placeholder="例如：年假需要提前多久申请？"></textarea>
+        <button onclick="ask()">开始提问</button>
+        <div id="answer" class="status"></div>
+      </div>
+    </section>
+  </main>
+<script>
+const $ = (id) => document.getElementById(id);
+async function refreshDocs() {
+  const data = await fetch('/api/documents').then(r => r.json());
+  $('docs').innerHTML = data.documents.length ? data.documents.map(d => `<div><code>${d.type}</code> ${d.name}</div>`).join('') : '暂无文档';
+}
+async function upload() {
+  const file = $('file').files[0];
+  if (!file) return $('manageStatus').textContent = '请先选择文件';
+  const body = new FormData(); body.append('file', file);
+  const res = await fetch('/api/documents/import', { method: 'POST', body });
+  $('manageStatus').textContent = JSON.stringify(await res.json(), null, 2); refreshDocs();
+}
+async function rebuild() {
+  $('manageStatus').textContent = '正在构建...';
+  const res = await fetch('/api/knowledge/rebuild', { method: 'POST' });
+  $('manageStatus').textContent = JSON.stringify(await res.json(), null, 2);
+}
+async function ask() {
+  const question = $('question').value.trim();
+  if (!question) return $('answer').textContent = '请输入问题';
+  $('answer').textContent = '检索中...';
+  const res = await fetch('/api/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question}) });
+  const data = await res.json();
+  const answer = document.createElement('div'); answer.className = 'answer';
+  const title = document.createElement('strong'); title.textContent = '回答'; answer.append(title, document.createElement('br'), document.createTextNode(data.answer));
+  $('answer').replaceChildren(answer);
+  for (const source of data.sources || []) {
+    const node = document.createElement('div'); node.className = 'source';
+    const label = document.createElement('b'); label.textContent = `${source.source} · 相关度 ${source.score}`;
+    node.append(label, document.createElement('br'), document.createTextNode(source.excerpt)); $('answer').append(node);
+  }
+}
+refreshDocs();
+</script>
+</body>
+</html>
