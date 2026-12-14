@@ -21,6 +21,7 @@ class Settings:
     docs_dir: Path = _path_from_env("DOCS_DIR", ROOT_DIR / "data" / "documents")
     index_path: Path = _path_from_env("INDEX_PATH", ROOT_DIR / "data" / "index" / "index.pkl")
     top_k: int = int(os.getenv("TOP_K", "4"))
+    min_score: float = float(os.getenv("MIN_SCORE", "0.09"))
     chunk_size: int = int(os.getenv("CHUNK_SIZE", "800"))
     chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "120"))
 

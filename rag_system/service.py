@@ -35,6 +35,7 @@ class KnowledgeBaseService:
     def ask(self, question: str, top_k: int | None = None) -> dict[str, Any]:
         self.ensure_loaded()
         results = self.retriever.search(question, top_k or self.config.top_k)  # type: ignore[union-attr]
+        results = [result for result in results if result["score"] >= self.config.min_score]
         return {"question": question, "answer": synthesize_answer(question, results), "sources": [{"source": result["source"], "chunk_id": result["chunk_id"], "score": round(result["score"], 4), "excerpt": result["text"][:500]} for result in results]}
 
     def list_documents(self) -> list[dict[str, Any]]:

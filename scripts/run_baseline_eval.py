@@ -30,11 +30,12 @@ def main() -> int:
             result = service.ask(item["question"], top_k=5)
             elapsed_ms = (time.perf_counter() - started) * 1000
             sources = [source["source"] for source in result["sources"]]
+            max_score = max((source["score"] for source in result["sources"]), default=0.0)
             hit = any(source in item["expected_sources"] for source in sources) if item["answerable"] else False
             rank = next((index + 1 for index, source in enumerate(sources) if source in item["expected_sources"]), None)
             citation_ok = bool(item["expected_keyword"] and item["expected_keyword"] in result["answer"] and any(item["expected_keyword"] in source["excerpt"] for source in result["sources"])) if item["answerable"] else False
             refused = "暂未找到足够相关" in result["answer"]
-            rows.append({"id": item["id"], "hit_at_5": hit, "rank": rank, "citation_ok": citation_ok, "refused": refused, "elapsed_ms": round(elapsed_ms, 3), "sources": sources})
+            rows.append({"id": item["id"], "hit_at_5": hit, "rank": rank, "citation_ok": citation_ok, "refused": refused, "max_score": max_score, "elapsed_ms": round(elapsed_ms, 3), "sources": sources})
         except Exception as exc:
             rows.append({"id": item["id"], "error": f"{type(exc).__name__}: {exc}"})
 
