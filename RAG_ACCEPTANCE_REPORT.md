@@ -1,7 +1,7 @@
 # RAG MVP 验收报告
 
-验收日期：2026-12-14  
-依据：`docs/RAG_IMPLEMENTATION_DEMO_CHECKLIST.md`  
+验收日期：2026-12-14
+依据：`docs/RAG_IMPLEMENTATION_DEMO_CHECKLIST.md`
 验证原则：只报告已执行或代码中可直接确认的事实；未执行项目标记为阻塞或未通过，不用推测值填充。
 
 ## A. 可以通过验收的项目

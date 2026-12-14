@@ -1,7 +1,7 @@
 # RAG MVP 性能测试报告
 
-测试日期：2026-12-14  
-测试脚本：`scripts/run_performance_test.py`  
+测试日期：2026-12-14
+测试脚本：`scripts/run_performance_test.py`
 目标：10 并发、100 次问答请求，统计错误率、P50、P95、P99 和平均时延。
 
 ## 1. 测试命令
@@ -32,7 +32,7 @@ python scripts/run_performance_test.py --requests 100 --concurrency 10 --out tes
 
 ## 4. 阻塞与修复
 
-**阻塞**：缺少 `scikit-learn==1.6.1`，服务未启动。  
+**阻塞**：缺少 `scikit-learn==1.6.1`，服务未启动。
 **修复**：在隔离虚拟环境安装项目依赖，先通过 `/api/health` 和一次正常 `/api/ask`，再运行本脚本；报告中同时记录 CPU、内存、索引大小、预热方式和持续时间。
 
 ## 5. 尚未执行的性能项目
