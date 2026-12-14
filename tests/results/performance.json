@@ -1,0 +1,25 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "requests": 100,
+  "concurrency": 10,
+  "completed": 0,
+  "errors": 100,
+  "error_rate": 1.0,
+  "p50_ms": null,
+  "p95_ms": null,
+  "p99_ms": null,
+  "mean_ms": null,
+  "wall_ms": 20535.40460000295,
+  "error_samples": [
+    "request=4: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=3: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=1: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=0: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=9: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=7: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=2: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=8: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=5: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+    "request=6: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
+  ]
+}
