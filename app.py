@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import json
+import logging
 from pathlib import Path
+import time
+import uuid
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -12,6 +16,7 @@ from rag_system.config import settings
 from rag_system.service import KnowledgeBaseService
 
 service = KnowledgeBaseService()
+logger = logging.getLogger("rag.api")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -20,6 +25,27 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+
+@app.middleware("http")
+async def request_trace(request: Request, call_next):
+    request_id = request.headers.get("X-Request-ID", "")[:100] or str(uuid.uuid4())
+    request.state.request_id = request_id
+    started = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        logger.info(json.dumps({
+            "event": "http_request",
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status_code": status_code,
+            "duration_ms": round((time.perf_counter() - started) * 1000, 3),
+        }))
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
@@ -54,5 +80,5 @@ def rebuild() -> dict:
         raise HTTPException(status_code=500, detail=f"构建失败: {exc}") from exc
 
 @app.post("/api/ask")
-def ask(request: AskRequest) -> dict:
-    return service.ask(request.question, request.top_k)
+def ask(payload: AskRequest, request: Request) -> dict:
+    return service.ask(payload.question, payload.top_k, request.state.request_id)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import hashlib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ SUPPORTED_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 @dataclass
 class DocumentChunk:
     chunk_id: int
+    chunk_uid: str
     text: str
     source: str
     path: str
@@ -19,16 +21,16 @@ class DocumentChunk:
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
-def _read_file(path: Path) -> str:
+def _read_file(path: Path) -> list[tuple[str, int | None]]:
     suffix = path.suffix.lower()
     if suffix in {".txt", ".md"}:
-        return path.read_text(encoding="utf-8")
+        return [(path.read_text(encoding="utf-8"), None)]
     if suffix == ".pdf":
         from pypdf import PdfReader
-        return "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
+        return [(page.extract_text() or "", page_number) for page_number, page in enumerate(PdfReader(str(path)).pages, start=1)]
     if suffix == ".docx":
         from docx import Document
-        return "\n".join(paragraph.text for paragraph in Document(str(path)).paragraphs)
+        return [("\n".join(paragraph.text for paragraph in Document(str(path)).paragraphs), None)]
     raise ValueError(f"暂不支持的文件类型: {path.suffix}")
 
 def _normalize(text: str) -> str:
@@ -62,6 +64,44 @@ def load_directory(directory: Path, chunk_size: int = 800, overlap: int = 120) -
     for path in sorted(directory.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             continue
-        for idx, piece in enumerate(chunk_text(_read_file(path), chunk_size, overlap)):
-            chunks.append(DocumentChunk(len(chunks), piece, path.name, str(path), path.suffix.lower().lstrip("."), {"title": path.stem, "chunk_index": idx}))
+        relative_path = path.relative_to(directory).as_posix()
+        document_uid = hashlib.sha256(relative_path.encode("utf-8")).hexdigest()[:16]
+        chunk_index = 0
+        char_offset = 0
+        for page_text, page_number in _read_file(path):
+            normalized = _normalize(page_text)
+            if not normalized:
+                continue
+            pieces = chunk_text(normalized, chunk_size, overlap)
+            search_from = 0
+            for piece in pieces:
+                local_start = normalized.find(piece, search_from)
+                if local_start < 0:
+                    local_start = search_from
+                local_end = local_start + len(piece)
+                search_from = max(local_start + 1, local_end - overlap)
+                start_offset = char_offset + local_start
+                end_offset = char_offset + local_end
+                chunk_uid = hashlib.sha256(
+                    f"{document_uid}:{start_offset}:{end_offset}:{piece}".encode("utf-8")
+                ).hexdigest()[:24]
+                chunks.append(DocumentChunk(
+                    chunk_id=len(chunks),
+                    chunk_uid=chunk_uid,
+                    text=piece,
+                    source=path.name,
+                    path=relative_path,
+                    file_type=path.suffix.lower().lstrip("."),
+                    metadata={
+                        "document_uid": document_uid,
+                        "title": path.stem,
+                        "chunk_index": chunk_index,
+                        "page_start": page_number,
+                        "page_end": page_number,
+                        "char_start": start_offset,
+                        "char_end": end_offset,
+                    },
+                ))
+                chunk_index += 1
+            char_offset += len(normalized) + 1
     return chunks

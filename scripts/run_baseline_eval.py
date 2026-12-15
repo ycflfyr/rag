@@ -33,9 +33,16 @@ def main() -> int:
             max_score = max((source["score"] for source in result["sources"]), default=0.0)
             hit = any(source in item["expected_sources"] for source in sources) if item["answerable"] else False
             rank = next((index + 1 for index, source in enumerate(sources) if source in item["expected_sources"]), None)
-            citation_ok = bool(item["expected_keyword"] and item["expected_keyword"] in result["answer"] and any(item["expected_keyword"] in source["excerpt"] for source in result["sources"])) if item["answerable"] else False
+            answer_keyword_ok = bool(item["expected_keyword"] and item["expected_keyword"] in result["answer"]) if item["answerable"] else False
+            citation_ids = {citation["citation_id"] for citation in result["citations"]}
+            cited_source_keyword_ok = bool(item["expected_keyword"] and any(
+                item["expected_keyword"] in citation["excerpt"]
+                for citation in result["citations"]
+            )) if item["answerable"] else False
+            citation_ids_valid = all(citation_id in {source["chunk_uid"] for source in result["sources"]} for citation_id in citation_ids)
+            final_answer_correct = answer_keyword_ok and cited_source_keyword_ok and citation_ids_valid
             refused = "暂未找到足够相关" in result["answer"]
-            rows.append({"id": item["id"], "hit_at_5": hit, "rank": rank, "citation_ok": citation_ok, "refused": refused, "max_score": max_score, "elapsed_ms": round(elapsed_ms, 3), "sources": sources})
+            rows.append({"id": item["id"], "hit_at_5": hit, "rank": rank, "answer_keyword_ok": answer_keyword_ok, "citation_ids_valid": citation_ids_valid, "cited_source_keyword_ok": cited_source_keyword_ok, "citations_returned": len(result["citations"]), "final_answer_correct": final_answer_correct, "refused": refused, "max_score": max_score, "elapsed_ms": round(elapsed_ms, 3), "sources": sources})
         except Exception as exc:
             rows.append({"id": item["id"], "error": f"{type(exc).__name__}: {exc}"})
 
@@ -43,13 +50,16 @@ def main() -> int:
     no_answer = [row for row, item in zip(rows, dataset) if not item["answerable"] and "error" not in row]
     hits = sum(row["hit_at_5"] for row in answerable)
     mrr = sum((1 / row["rank"]) if row["rank"] else 0 for row in answerable)
-    citation = sum(row["citation_ok"] for row in answerable)
+    citation_cases = [row for row in answerable if row["citation_ids_valid"] and row["cited_source_keyword_ok"]]
+    answer_correct = sum(row["final_answer_correct"] for row in answerable)
     refusal = sum(row["refused"] for row in no_answer)
-    report = {"dataset": str(Path(args.dataset).relative_to(ROOT)), "total": len(dataset), "answerable": len(answerable), "no_answer": len(no_answer), "recall_at_5": hits / len(answerable) if answerable else None, "mrr_at_5": mrr / len(answerable) if answerable else None, "citation_accuracy": citation / len(answerable) if answerable else None, "no_answer_refusal_rate": refusal / len(no_answer) if no_answer else None, "rows": rows}
+    citation_coverage = len(citation_cases) / len(answerable) if answerable else None
+    cases_with_citations = sum(row.get("citations_returned", 0) > 0 for row in answerable)
+    report = {"dataset": str(Path(args.dataset).relative_to(ROOT)), "total": len(dataset), "answerable": len(answerable), "no_answer": len(no_answer), "recall_at_5": hits / len(answerable) if answerable else None, "mrr_at_5": mrr / len(answerable) if answerable else None, "citation_accuracy": len(citation_cases) / cases_with_citations if cases_with_citations else None, "citation_coverage": citation_coverage, "answer_correctness": answer_correct / len(answerable) if answerable else None, "no_answer_refusal_rate": refusal / len(no_answer) if no_answer else None, "rows": rows}
     output = Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({key: report[key] for key in ("total", "recall_at_5", "mrr_at_5", "citation_accuracy", "no_answer_refusal_rate")}, ensure_ascii=False, indent=2))
+    print(json.dumps({key: report[key] for key in ("total", "recall_at_5", "mrr_at_5", "citation_accuracy", "citation_coverage", "answer_correctness", "no_answer_refusal_rate")}, ensure_ascii=False, indent=2))
     return 0 if not any("error" in row for row in rows) else 1
 
 

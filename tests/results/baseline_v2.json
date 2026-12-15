@@ -1,0 +1,782 @@
+{
+  "dataset": "tests\\data\\rag_baseline.json",
+  "total": 50,
+  "answerable": 40,
+  "no_answer": 10,
+  "recall_at_5": 0.85,
+  "mrr_at_5": 0.85,
+  "citation_accuracy": 1.0,
+  "citation_coverage": 0.85,
+  "answer_correctness": 0.85,
+  "no_answer_refusal_rate": 1.0,
+  "rows": [
+    {
+      "id": "q001",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1251,
+      "elapsed_ms": 3.155,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q002",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.223,
+      "elapsed_ms": 1.911,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q003",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1323,
+      "elapsed_ms": 1.905,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q004",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1659,
+      "elapsed_ms": 2.577,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q005",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1134,
+      "elapsed_ms": 1.7,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q006",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 1.717,
+      "sources": []
+    },
+    {
+      "id": "q007",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1339,
+      "elapsed_ms": 1.595,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q008",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1982,
+      "elapsed_ms": 1.455,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q009",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1203,
+      "elapsed_ms": 2.013,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q010",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1541,
+      "elapsed_ms": 0.869,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q011",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1539,
+      "elapsed_ms": 0.628,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q012",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1112,
+      "elapsed_ms": 0.626,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q013",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 1.552,
+      "sources": []
+    },
+    {
+      "id": "q014",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.0991,
+      "elapsed_ms": 2.139,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q015",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1399,
+      "elapsed_ms": 2.257,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q016",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1611,
+      "elapsed_ms": 1.971,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q017",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1113,
+      "elapsed_ms": 1.659,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q018",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1821,
+      "elapsed_ms": 1.406,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q019",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1514,
+      "elapsed_ms": 2.248,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q020",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.2673,
+      "elapsed_ms": 1.492,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q021",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.2405,
+      "elapsed_ms": 1.525,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q022",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1442,
+      "elapsed_ms": 1.444,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q023",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.237,
+      "elapsed_ms": 1.972,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q024",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1363,
+      "elapsed_ms": 1.542,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q025",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.2089,
+      "elapsed_ms": 1.432,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q026",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.0946,
+      "elapsed_ms": 1.416,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q027",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 1.458,
+      "sources": []
+    },
+    {
+      "id": "q028",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1326,
+      "elapsed_ms": 1.838,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q029",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1375,
+      "elapsed_ms": 1.558,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q030",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 1.244,
+      "sources": []
+    },
+    {
+      "id": "q031",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.098,
+      "elapsed_ms": 1.527,
+      "sources": [
+        "employee_handbook.md"
+      ]
+    },
+    {
+      "id": "q032",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.2079,
+      "elapsed_ms": 1.513,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q033",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1247,
+      "elapsed_ms": 1.532,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q034",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.915,
+      "sources": []
+    },
+    {
+      "id": "q035",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1594,
+      "elapsed_ms": 1.23,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q036",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 1.206,
+      "sources": []
+    },
+    {
+      "id": "q037",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1049,
+      "elapsed_ms": 1.573,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q038",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1252,
+      "elapsed_ms": 1.599,
+      "sources": [
+        "it_support.md"
+      ]
+    },
+    {
+      "id": "q039",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.1988,
+      "elapsed_ms": 1.579,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q040",
+      "hit_at_5": true,
+      "rank": 1,
+      "answer_keyword_ok": true,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": true,
+      "citations_returned": 1,
+      "final_answer_correct": true,
+      "refused": false,
+      "max_score": 0.2323,
+      "elapsed_ms": 0.719,
+      "sources": [
+        "product_manual.md"
+      ]
+    },
+    {
+      "id": "q041",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.536,
+      "sources": []
+    },
+    {
+      "id": "q042",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.806,
+      "sources": []
+    },
+    {
+      "id": "q043",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.92,
+      "sources": []
+    },
+    {
+      "id": "q044",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.545,
+      "sources": []
+    },
+    {
+      "id": "q045",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.574,
+      "sources": []
+    },
+    {
+      "id": "q046",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.462,
+      "sources": []
+    },
+    {
+      "id": "q047",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.561,
+      "sources": []
+    },
+    {
+      "id": "q048",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.807,
+      "sources": []
+    },
+    {
+      "id": "q049",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.795,
+      "sources": []
+    },
+    {
+      "id": "q050",
+      "hit_at_5": false,
+      "rank": null,
+      "answer_keyword_ok": false,
+      "citation_ids_valid": true,
+      "cited_source_keyword_ok": false,
+      "citations_returned": 0,
+      "final_answer_correct": false,
+      "refused": true,
+      "max_score": 0.0,
+      "elapsed_ms": 0.844,
+      "sources": []
+    }
+  ]
+}

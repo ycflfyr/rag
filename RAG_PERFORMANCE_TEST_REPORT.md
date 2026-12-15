@@ -1,6 +1,6 @@
 # RAG MVP 性能测试报告
 
-测试日期：2026-12-14
+测试日期：2026-12-14（MVP 基线）；V2 本地 HTTP 回归：2026-12-15
 测试脚本：`scripts/run_performance_test.py`
 目标：10 并发、100 次问答请求，统计错误率、P50、P95、P99 和平均时延。
 
@@ -41,3 +41,19 @@ python scripts/run_performance_test.py --requests 100 --concurrency 10 --out tes
 - 10 分钟持续压测
 - CPU、RSS 内存和内存增长趋势
 - 多轮会话及 Agent 工具执行性能
+
+## 6. V2 本地无密钥回归
+
+2026-12-15 启动 Uvicorn 后，以当前代码执行 10 并发、100 次 `/api/ask` 请求。由于没有配置 `LLM_API_KEY`/`OPENAI_API_KEY`，本轮走本地抽取式回答路径；该数值**不是**真实 LLM 延迟。
+
+| 指标 | 实测值 |
+|---|---:|
+| 完成 / 总请求 | 100 / 100 |
+| 并发数 | 10 |
+| 错误率 | 0% |
+| P50 | 68.53 ms |
+| P95 | 208.23 ms |
+| P99 | 213.77 ms |
+| 平均 | 78.30 ms |
+
+原始结果：`tests/results/performance_v2_fallback.json`。真实 LLM 场景压测受缺少 API Key 阻塞，不能据此推断外部模型耗时或吞吐。
