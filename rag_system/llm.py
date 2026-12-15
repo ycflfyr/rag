@@ -9,6 +9,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from .qa import REFUSAL
+
 logger = logging.getLogger(__name__)
 
 
@@ -16,6 +18,7 @@ class LLMError(RuntimeError):
     def __init__(self, message: str, *, retryable: bool = False):
         super().__init__(message)
         self.retryable = retryable
+        self.metrics: dict[str, Any] = {}
 
 
 class LLMProvider(Protocol):
@@ -56,28 +59,52 @@ class OpenAICompatibleProvider:
             "X-Request-ID": request_id,
         }, method="POST")
 
+        started = time.perf_counter()
+        timeouts = 0
+        usage = None
         for attempt in range(self.max_retries + 1):
+            error = None
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                     payload = json.loads(response.read().decode("utf-8"))
+                raw_usage = payload.get("usage") if isinstance(payload, dict) else None
+                if isinstance(raw_usage, dict):
+                    usage = {
+                        key: raw_usage[key]
+                        for key in ("prompt_tokens", "completion_tokens", "total_tokens")
+                        if type(raw_usage.get(key)) is int and raw_usage[key] >= 0
+                    } or None
                 content = payload["choices"][0]["message"]["content"]
                 if not isinstance(content, str):
                     raise LLMError("LLM returned non-text content")
                 parsed = json.loads(content)
-                if not isinstance(parsed.get("answer"), str) or not isinstance(parsed.get("claims"), list):
+                if not isinstance(parsed, dict) or not isinstance(parsed.get("answer"), str) or not isinstance(parsed.get("claims"), list):
                     raise LLMError("LLM response does not match the required answer schema")
-                return parsed
             except urllib.error.HTTPError as exc:
                 retryable = exc.code in {408, 429, 500, 502, 503, 504}
+                timeouts += exc.code == 408
                 logger.warning("llm_http_error request_id=%s status=%s attempt=%s", request_id, exc.code, attempt + 1)
-                if not retryable or attempt >= self.max_retries:
-                    raise LLMError(f"LLM HTTP error {exc.code}", retryable=retryable) from exc
-            except (TimeoutError, urllib.error.URLError) as exc:
+                exc.close()
+                error = LLMError(f"LLM HTTP error {exc.code}", retryable=retryable)
+            except OSError as exc:
+                timed_out = isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError)
+                timeouts += timed_out
                 logger.warning("llm_transport_error request_id=%s attempt=%s type=%s", request_id, attempt + 1, type(exc).__name__)
-                if attempt >= self.max_retries:
-                    raise LLMError("LLM request timed out or transport failed", retryable=True) from exc
-            except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
-                raise LLMError("LLM returned invalid structured JSON") from exc
+                error = LLMError("LLM request timed out" if timed_out else "LLM transport failed", retryable=True)
+            except (ValueError, KeyError, IndexError, TypeError):
+                error = LLMError("LLM returned invalid structured JSON")
+            except LLMError as exc:
+                error = exc
+            metrics = {
+                "attempts": attempt + 1, "retries": attempt, "timeouts": timeouts,
+                "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
+                "usage": usage,
+            }
+            if error is None:
+                return {**parsed, "_provider_metrics": metrics}
+            if not error.retryable or attempt >= self.max_retries:
+                error.metrics = metrics
+                raise error
             time.sleep(min(0.5 * (2 ** attempt), 2.0))
         raise LLMError("LLM request failed")
 
@@ -116,5 +143,5 @@ def validate_llm_answer(payload: dict[str, Any], evidence: list[dict[str, Any]])
         # Build the user-visible answer only from individually validated claims.
         return "\n".join(claim["text"] for claim in claims), claims
     if not claims and answer:
-        return answer, []
+        return REFUSAL, []
     raise LLMError("LLM response contains no answer")

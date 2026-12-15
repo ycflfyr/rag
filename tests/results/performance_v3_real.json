@@ -1,0 +1,32 @@
+{
+  "mode": "real",
+  "status": "blocked",
+  "requests": 100,
+  "concurrency": 10,
+  "retrieval_strategy": "tfidf",
+  "min_score": 0.09,
+  "top_k": 5,
+  "model": "gpt-4o-mini",
+  "model_timeout_seconds": 20.0,
+  "max_retries": 2,
+  "rates_usd_per_million": {
+    "input": null,
+    "output": null
+  },
+  "reason": "Missing LLM_API_KEY or OPENAI_API_KEY",
+  "attempted_requests": 0,
+  "success_rate": null,
+  "p50_ms": null,
+  "p95_ms": null,
+  "p99_ms": null,
+  "provider_latency": {
+    "p50_ms": null,
+    "p95_ms": null,
+    "p99_ms": null
+  },
+  "tokens": null,
+  "cost_usd": null,
+  "retries": null,
+  "timeouts": null,
+  "rows": []
+}

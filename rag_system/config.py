@@ -28,10 +28,11 @@ class Settings:
     index_path: Path = _path_from_env("INDEX_PATH", ROOT_DIR / "data" / "index" / "index.pkl")
     top_k: int = int(os.getenv("TOP_K", "4"))
     min_score: float = float(os.getenv("MIN_SCORE", "0.09"))
+    retrieval_strategy: str = os.getenv("RETRIEVAL_STRATEGY", "tfidf")
     chunk_size: int = int(os.getenv("CHUNK_SIZE", "800"))
     chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "120"))
     llm_enabled: bool = os.getenv("LLM_ENABLED", "true").lower() in {"1", "true", "yes"}
-    llm_api_key: str = os.getenv("LLM_API_KEY", os.getenv("OPENAI_API_KEY", ""))
+    llm_api_key: str = (os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENAI_API_KEY", "").strip())
     llm_base_url: str = os.getenv("LLM_BASE_URL", os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"))
     llm_model: str = os.getenv("LLM_MODEL", os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
     llm_timeout_seconds: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "20"))

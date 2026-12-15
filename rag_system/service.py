@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -7,11 +8,15 @@ from .config import Settings, settings
 from .ingestion import load_directory
 from .llm import LLMError, OpenAICompatibleProvider, validate_llm_answer
 from .qa import REFUSAL, extractive_answer
+from .ranking import LexicalRanking
 from .retriever import TfidfRetriever
 
 class KnowledgeBaseService:
     def __init__(self, config: Settings = settings, llm_provider: Any = None):
         self.config = config
+        if config.retrieval_strategy not in {"tfidf", "hybrid", "rerank", "hybrid_rerank"}:
+            raise ValueError("Unsupported RETRIEVAL_STRATEGY")
+        self._ranking = None
         self.retriever: TfidfRetriever | None = None
         self.last_build: dict[str, Any] = {}
         self.llm_provider = llm_provider
@@ -49,24 +54,54 @@ class KnowledgeBaseService:
         else:
             self.rebuild()
 
-    def ask(self, question: str, top_k: int | None = None, request_id: str = "") -> dict[str, Any]:
+    def candidates(self, question: str, top_k: int) -> list[dict[str, Any]]:
         self.ensure_loaded()
-        results = self.retriever.search(question, top_k or self.config.top_k)  # type: ignore[union-attr]
+        retriever = self.retriever
+        assert retriever is not None
+        strategy = self.config.retrieval_strategy
+        if strategy == "tfidf":
+            return retriever.search(question, top_k)
+        # Build once per index snapshot, including after a rebuild.
+        cached = self._ranking
+        if cached is None or cached[0] is not retriever:
+            cached = (retriever, LexicalRanking(retriever.chunks))
+            self._ranking = cached
+        ranking = cached[1]
+        results = retriever.search(question, max(top_k, 20))
+        if strategy.startswith("hybrid"):
+            scores = ranking.bm25(question)
+            by_index = {item["chunk_id"]: item for item in results}
+            for index in sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:20]:
+                if scores[index] > 0 and index not in by_index:
+                    by_index[index] = {"score": 0.0, **asdict(retriever.chunks[index])}
+            results = list(by_index.values())
+            for item in results:
+                item["score"] += 0.02 * scores[item["chunk_id"]]
+        if strategy.endswith("rerank"):
+            for item in results:
+                item["score"] += 0.12 * ranking.sentence_match(question, item["chunk_id"])
+        return sorted(results, key=lambda item: item["score"], reverse=True)[:top_k]
+
+    def ask(self, question: str, top_k: int | None = None, request_id: str = "") -> dict[str, Any]:
+        results = self.candidates(question, top_k or self.config.top_k)
         results = [result for result in results if result["score"] >= self.config.min_score]
         if not results:
             return {"question": question, "answer": REFUSAL, "claims": [], "citations": [], "sources": [], "generation_mode": "refusal", "request_id": request_id}
 
         mode = "extractive"
         error_type = None
+        provider_metrics = None
         answer, claims = extractive_answer(results)
         if self.llm_provider is not None:
             try:
                 payload = self.llm_provider.answer(question, results, request_id)
+                provider_metrics = payload.get("_provider_metrics")
                 answer, claims = validate_llm_answer(payload, results)
-                mode = "llm"
+                mode = "llm" if claims else "refusal"
             except LLMError as exc:
                 error_type = type(exc).__name__
                 mode = "fallback"
+                provider_metrics = provider_metrics or exc.metrics
 
         evidence_by_id = {item["chunk_uid"]: item for item in results}
         cited_ids = list(dict.fromkeys(cid for claim in claims for cid in claim["citation_ids"]))
@@ -93,6 +128,8 @@ class KnowledgeBaseService:
         response = {"question": question, "answer": answer, "claims": claims, "citations": citations, "sources": sources, "generation_mode": mode, "request_id": request_id}
         if error_type:
             response["fallback_reason"] = error_type
+        if provider_metrics:
+            response["provider_metrics"] = provider_metrics
         return response
 
     def list_documents(self) -> list[dict[str, Any]]:
