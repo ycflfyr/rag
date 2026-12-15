@@ -1,81 +1,101 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>企业知识库 RAG 问答</title>
-  <style>
-    :root { color-scheme: light; font-family: Inter, "Microsoft YaHei", sans-serif; }
-    body { margin: 0; background: #f4f7fb; color: #172033; }
-    .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
-    h1 { margin-bottom: 8px; }
-    .sub { color: #5d6b82; margin-top: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .card { background: #fff; border: 1px solid #e1e7f0; border-radius: 8px; padding: 18px; }
-    textarea { width: 100%; min-height: 90px; padding: 12px; border: 1px solid #cfd8e6; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
-    button { border: 0; border-radius: 6px; padding: 10px 15px; margin: 8px 6px 0 0; background: #2563eb; color: #fff; cursor: pointer; }
-    button.secondary { background: #475569; }
-    .status { margin-top: 12px; color: #475569; white-space: pre-wrap; }
-    .answer { line-height: 1.7; white-space: pre-wrap; }
-    .source { border-left: 3px solid #93c5fd; padding: 8px 12px; margin-top: 10px; background: #f8fbff; }
-    .small { color: #64748b; font-size: 13px; }
-    code { background: #eef2ff; padding: 2px 5px; border-radius: 4px; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>知库 · 企业知识工作台</title>
+  <link rel="stylesheet" href="/static/workspace.css">
+  <script src="/static/workspace.js" defer></script>
 </head>
 <body>
-  <main class="wrap">
-    <h1>企业知识库 RAG 问答</h1>
-    <p class="sub">文档导入、知识库构建与检索问答</p>
-    <section class="grid">
-      <div class="card">
-        <h2>知识库管理</h2>
-        <input id="file" type="file" accept=".txt,.md,.pdf,.docx" />
-        <div><button onclick="upload()">导入文档</button><button class="secondary" onclick="rebuild()">重建知识库</button></div>
-        <div id="manageStatus" class="status"></div>
-        <h3>当前文档</h3><div id="docs" class="small">加载中...</div>
+  <div class="shell">
+    <aside class="sidebar" aria-label="工作台导航">
+      <a class="brand" href="#chat"><span class="brand-mark" data-icon="layers"></span><span>知库<small>企业知识工作台</small></span></a>
+      <div class="nav-label">工作台</div>
+      <nav>
+        <a href="#chat" data-page="chat"><span data-icon="chat"></span>知识问答</a>
+        <a href="#library" data-page="library"><span data-icon="files"></span>知识库</a>
+        <a href="#retrieval" data-page="retrieval"><span data-icon="search"></span>检索测试</a>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="#system" data-page="system"><span data-icon="activity"></span>运行状态</a>
+        <div class="sidebar-status"><span id="health-dot" class="dot"></span><span id="health-label">正在检查服务</span></div>
       </div>
-      <div class="card">
-        <h2>知识库问答</h2>
-        <textarea id="question" placeholder="例如：年假需要提前多久申请？"></textarea>
-        <button onclick="ask()">开始提问</button>
-        <div id="answer" class="status"></div>
-      </div>
-    </section>
-  </main>
-<script>
-const $ = (id) => document.getElementById(id);
-async function refreshDocs() {
-  const data = await fetch('/api/documents').then(r => r.json());
-  $('docs').innerHTML = data.documents.length ? data.documents.map(d => `<div><code>${d.type}</code> ${d.name}</div>`).join('') : '暂无文档';
-}
-async function upload() {
-  const file = $('file').files[0];
-  if (!file) return $('manageStatus').textContent = '请先选择文件';
-  const body = new FormData(); body.append('file', file);
-  const res = await fetch('/api/documents/import', { method: 'POST', body });
-  $('manageStatus').textContent = JSON.stringify(await res.json(), null, 2); refreshDocs();
-}
-async function rebuild() {
-  $('manageStatus').textContent = '正在构建...';
-  const res = await fetch('/api/knowledge/rebuild', { method: 'POST' });
-  $('manageStatus').textContent = JSON.stringify(await res.json(), null, 2);
-}
-async function ask() {
-  const question = $('question').value.trim();
-  if (!question) return $('answer').textContent = '请输入问题';
-  $('answer').textContent = '检索中...';
-  const res = await fetch('/api/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question}) });
-  const data = await res.json();
-  const answer = document.createElement('div'); answer.className = 'answer';
-  const title = document.createElement('strong'); title.textContent = '回答'; answer.append(title, document.createElement('br'), document.createTextNode(data.answer));
-  $('answer').replaceChildren(answer);
-  for (const source of data.sources || []) {
-    const node = document.createElement('div'); node.className = 'source';
-    const label = document.createElement('b'); label.textContent = `${source.source} · 相关度 ${source.score}`;
-    node.append(label, document.createElement('br'), document.createTextNode(source.excerpt)); $('answer').append(node);
-  }
-}
-refreshDocs();
-</script>
+    </aside>
+    <main class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb"><span>工作台</span><span aria-hidden="true">/</span><strong id="page-title">知识问答</strong></div>
+        <button id="new-chat" class="button secondary" hidden><span data-icon="trash"></span>清空对话</button>
+      </header>
+      <section id="chat" class="view chat-view" aria-label="知识问答">
+        <div class="chat-content">
+          <div id="welcome" class="welcome">
+            <span class="welcome-mark" data-icon="layers"></span>
+            <h1>今天想了解什么？</h1>
+            <p>从企业文档中查找答案，随时核对引用原文。</p>
+            <div class="suggestions">
+              <button data-question="年假需要提前多久申请？"><span data-icon="calendar"></span><span><strong>年假申请</strong><small>年假需要提前多久申请？</small></span><span data-icon="arrow"></span></button>
+              <button data-question="P1 故障需要在多久内响应？"><span data-icon="activity"></span><span><strong>IT 应急响应</strong><small>P1 故障需要在多久内响应？</small></span><span data-icon="arrow"></span></button>
+              <button data-question="办公设备申请通常多久反馈？"><span data-icon="files"></span><span><strong>办公设备</strong><small>办公设备申请通常多久反馈？</small></span><span data-icon="arrow"></span></button>
+              <button data-question="产品版本发布前需要完成哪些步骤？"><span data-icon="layers"></span><span><strong>产品发布</strong><small>产品版本发布前需要完成哪些步骤？</small></span><span data-icon="arrow"></span></button>
+            </div>
+          </div>
+          <div id="messages" class="messages" role="log" aria-label="问答记录"></div>
+        </div>
+        <div class="composer-area">
+          <form id="ask-form" class="composer">
+            <label for="question" class="sr-only">输入问题</label>
+            <textarea id="question" name="question" rows="2" maxlength="2000" placeholder="向知识库提问…" required></textarea>
+            <button class="button primary icon-button" type="submit" aria-label="发送问题" title="发送问题"><span data-icon="up"></span></button>
+          </form>
+          <p class="composer-note">回答基于知识库 · 每个问题独立检索</p>
+        </div>
+      </section>
+      <section id="library" class="view page" aria-labelledby="library-heading" hidden>
+        <div class="page-head"><div><h1 id="library-heading">知识库</h1><p>导入企业文档并更新问答索引。</p></div><button id="rebuild" class="button secondary"><span data-icon="refresh"></span>重建索引</button></div>
+        <form id="upload-form" class="upload">
+          <span class="upload-icon" data-icon="upload"></span>
+          <div class="upload-copy"><label for="file">选择要导入的文档</label><p>支持 TXT、Markdown、PDF、DOCX</p><input id="file" type="file" accept=".txt,.md,.pdf,.docx" required></div>
+          <button class="button primary" type="submit"><span data-icon="upload"></span>导入文档</button>
+          <progress id="upload-progress" max="100" aria-label="文档上传进度" hidden></progress>
+        </form>
+        <div id="library-feedback" class="feedback" role="status" hidden></div>
+        <div class="section-head"><h2>文档列表</h2><span id="document-count"></span></div>
+        <div class="table-wrap">
+          <table><thead><tr><th scope="col">文档名称</th><th scope="col">格式</th><th scope="col">大小</th></tr></thead><tbody id="documents"></tbody></table>
+        </div>
+        <p id="document-status" class="muted" role="status"></p>
+        <button id="retry-docs" class="button secondary" hidden>重新加载文档</button>
+      </section>
+      <section id="retrieval" class="view page" aria-labelledby="retrieval-heading" hidden>
+        <div class="page-head"><div><h1 id="retrieval-heading">检索测试</h1></div></div>
+        <form id="retrieval-form" class="query-form">
+          <label>查询内容<input id="retrieval-question" maxlength="2000" placeholder="输入需要检索的问题" required></label>
+          <label>Top-K<input id="top-k" type="number" min="1" max="10" value="5" required></label>
+          <label>最低分<input id="min-score" type="number" min="0" max="10" step="any" placeholder="默认"></label>
+          <button class="button primary" type="submit"><span data-icon="search"></span>运行测试</button>
+        </form>
+        <div id="retrieval-feedback" class="feedback" role="status" hidden></div>
+        <div class="section-head"><h2>召回结果</h2><span id="result-count"></span></div>
+        <div id="retrieval-results"><p class="muted">暂无测试结果</p></div>
+      </section>
+      <section id="system" class="view page" aria-labelledby="system-heading" hidden>
+        <div class="page-head"><div><h1 id="system-heading">运行状态</h1><p>查看服务及当前知识库索引。</p></div><button id="refresh-health" class="button secondary"><span data-icon="refresh"></span>刷新状态</button></div>
+        <div class="metrics">
+          <div><span>API 服务</span><strong id="system-health">—</strong></div>
+          <div><span>已索引文档</span><strong id="indexed-documents">—</strong></div>
+          <div><span>证据片段</span><strong id="indexed-chunks">—</strong></div>
+        </div>
+        <div class="section-head"><h2>模型服务</h2></div>
+        <dl class="provider-status">
+          <div><dt>Provider 状态</dt><dd id="model-state">—</dd></div>
+          <div><dt>模型</dt><dd id="model-name">—</dd></div>
+          <div><dt>最近调用</dt><dd id="model-call">—</dd></div>
+          <div><dt>最近错误</dt><dd id="model-error">—</dd></div>
+        </dl>
+        <div id="system-feedback" class="feedback" role="status" hidden></div>
+      </section>
+    </main>
+  </div>
 </body>
 </html>

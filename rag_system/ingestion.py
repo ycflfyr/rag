@@ -62,9 +62,16 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 120) -> list[str
 def load_directory(directory: Path, chunk_size: int = 800, overlap: int = 120) -> list[DocumentChunk]:
     chunks: list[DocumentChunk] = []
     for path in sorted(directory.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+        if not path.is_file() or path.is_symlink() or path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             continue
-        relative_path = path.relative_to(directory).as_posix()
+        chunks.extend(load_document(directory, path, chunk_size, overlap, len(chunks)))
+    return chunks
+
+
+def load_document(directory: Path, path: Path, chunk_size: int, overlap: int, first_id: int = 0, logical_path: str | None = None) -> list[DocumentChunk]:
+    chunks: list[DocumentChunk] = []
+    if path.is_file():
+        relative_path = logical_path or path.relative_to(directory).as_posix()
         document_uid = hashlib.sha256(relative_path.encode("utf-8")).hexdigest()[:16]
         chunk_index = 0
         char_offset = 0
@@ -86,10 +93,10 @@ def load_directory(directory: Path, chunk_size: int = 800, overlap: int = 120) -
                     f"{document_uid}:{start_offset}:{end_offset}:{piece}".encode("utf-8")
                 ).hexdigest()[:24]
                 chunks.append(DocumentChunk(
-                    chunk_id=len(chunks),
+                    chunk_id=first_id + len(chunks),
                     chunk_uid=chunk_uid,
                     text=piece,
-                    source=path.name,
+                    source=Path(relative_path).name,
                     path=relative_path,
                     file_type=path.suffix.lower().lstrip("."),
                     metadata={

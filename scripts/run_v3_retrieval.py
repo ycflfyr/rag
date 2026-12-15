@@ -1,7 +1,10 @@
 """Run the original 50 cases across fixed V3 retrieval configurations."""
 import hashlib
+import argparse
 import json
+import math
 import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,15 +17,18 @@ from rag_system.retriever import TfidfRetriever
 from rag_system.service import KnowledgeBaseService
 
 
-def evaluate(service, dataset):
+def evaluate(service, dataset, top_k=5):
     rows = []
     for item in dataset:
         query = item["question"]
-        candidates = service.candidates(query, 5)
-        result = service.ask(query, 5)
+        candidates = service.candidates(query, max(top_k, 5))
+        started = time.perf_counter()
+        result = service.ask(query, top_k)
+        elapsed_ms = (time.perf_counter() - started) * 1000
         expected = item["expected_sources"]
         keyword = item["expected_keyword"]
-        rank = next((i for i, hit in enumerate(result["sources"], 1) if hit["source"] in expected), None)
+        rank = next((i for i, hit in enumerate(candidates[:5], 1)
+                     if hit["source"] in expected and hit["score"] >= service.config.min_score), None)
         raw_rank = next((i for i, hit in enumerate(candidates, 1) if hit["source"] in expected), None)
         source_ids = {hit["chunk_uid"] for hit in result["sources"]}
         citations = result["citations"]
@@ -33,6 +39,7 @@ def evaluate(service, dataset):
         refused = result["generation_mode"] == "refusal"
         rows.append({
             "id": item["id"], "answerable": item["answerable"],
+            "elapsed_ms": round(elapsed_ms, 3),
             "rank": rank, "raw_rank": raw_rank, "refused": refused,
             "citation_count": len(citations), "citation_supported": support,
             "answer_correct": support and keyword in result["answer"],
@@ -47,6 +54,7 @@ def evaluate(service, dataset):
     n = len(positives)
     supported = sum(row["citation_supported"] for row in positives)
     cited = sum(row["citation_count"] > 0 for row in positives)
+    latencies = sorted(row["elapsed_ms"] for row in rows)
     return {
         "metrics": {
             "recall_at_5": sum(bool(row["rank"]) for row in positives) / n,
@@ -55,12 +63,16 @@ def evaluate(service, dataset):
             "citation_accuracy": supported / cited if cited else None,
             "citation_coverage": supported / n,
             "no_answer_refusal_rate": sum(row["refused"] for row in negatives) / len(negatives),
+            **{f"p{p}_ms": latencies[math.ceil(len(latencies) * p / 100) - 1] for p in (50, 95, 99)},
         },
         "rows": rows,
     }
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, default=ROOT / "tests/results/retrieval_v3_product.json")
+    args = parser.parse_args()
     dataset_path = ROOT / "tests/data/rag_baseline.json"
     raw = dataset_path.read_bytes()
     dataset = json.loads(raw)
@@ -89,8 +101,15 @@ def main():
             run = evaluate(service, dataset)
             report["experiments"].append({"strategy": strategy, "threshold": threshold, **run})
             print(strategy, threshold, list(run["metrics"].values()))
-    output = ROOT / "tests/results/retrieval_v3.json"
-    output.write_text(json.dumps(report, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for size, overlap, top_k in [(800, 120, 1), (800, 120, 3), (800, 120, 10), (150, 30, 5)]:
+        service = KnowledgeBaseService(replace(settings, llm_enabled=False, retrieval_strategy="hybrid", min_score=0.10))
+        service.retriever = TfidfRetriever()
+        service.retriever.build(load_directory(corpus, size, overlap))
+        run = evaluate(service, dataset, top_k)
+        report["experiments"].append({"strategy": "hybrid", "threshold": 0.10, "chunk_size": size,
+                                      "chunk_overlap": overlap, "top_k": top_k, **run})
+        print("hybrid", size, top_k, list(run["metrics"].values()))
+    args.out.write_text(json.dumps(report, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 if __name__ == "__main__":

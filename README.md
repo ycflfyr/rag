@@ -14,7 +14,7 @@
 - 浏览器页面支持上传、重建知识库、提问和查看引用。
 - 包含员工手册、IT 支持、客户服务三份中文示例数据。
 
-默认回答是检索证据的抽取式摘要，不是生成式大模型回答。此设计便于离线演示和追溯依据；可在 `rag_system/qa.py` 接入企业批准的大模型。
+默认可使用本地原文摘录。服务端配置 `LLM_API_KEY` 或 `OPENAI_API_KEY` 后，可通过 OpenAI 兼容 Provider 生成带证据引用的回答。模型密钥只用于服务端环境。
 
 ## 架构组成
 
@@ -24,7 +24,7 @@
 
 ## 快速启动
 
-需要 Python 3.10 或更高版本。
+需要 Python 3.11 和 Node.js 22.12 或更高版本。当前工作台由 Vue 3、TypeScript、Vue Router 和 Pinia 实现。
 
 Windows PowerShell：
 
@@ -32,7 +32,8 @@ Windows PowerShell：
     .\.venv\Scripts\Activate.ps1
     pip install -r requirements.txt
     Copy-Item .env.example .env
-    python scripts/build_index.py
+    npm --prefix frontend ci
+    npm --prefix frontend run build
     uvicorn app:app --reload
 
 macOS / Linux：
@@ -41,12 +42,17 @@ macOS / Linux：
     source .venv/bin/activate
     pip install -r requirements.txt
     cp .env.example .env
-    python scripts/build_index.py
+    npm --prefix frontend ci
+    npm --prefix frontend run build
     uvicorn app:app --reload
 
 首页：http://127.0.0.1:8000 。API 文档：http://127.0.0.1:8000/docs 。若未手动构建索引，服务启动时会自动构建。
 
 配置见 `.env.example`：`DOCS_DIR` 文档目录、`INDEX_PATH` 索引路径、`TOP_K` 返回片段数、`CHUNK_SIZE` 分块字符数、`CHUNK_OVERLAP` 分块重叠字符数。相对路径按项目目录解析。
+
+开发时同时运行 FastAPI 和 `npm --prefix frontend run dev`，并打开 Vite 打印的地址（默认 `http://127.0.0.1:5173/ui/`）。开发代理默认转发到 `http://127.0.0.1:8000`，可在启动 Vite 前设置 `RAG_API_TARGET`。
+
+浏览器回归先完成构建，再从已激活 Python 虚拟环境的终端运行 `npm --prefix frontend exec -- playwright install chromium` 及 `npm --prefix frontend run test:e2e`。Playwright 默认启动独立的临时知识库。使用本机 Edge 时可设置 `RAG_BROWSER_CHANNEL=msedge`。若虚拟环境未激活，可通过 `RAG_TEST_PYTHON` 指定其 Python 可执行文件。
 
 ## 演示步骤
 
@@ -77,7 +83,8 @@ PowerShell：
 - `app.py`：FastAPI 入口与 API
 - `rag_system/`：配置、解析、检索、问答和服务编排
 - `scripts/`：构建索引与终端问答
-- `static/index.html`：浏览器交互入口
+- `frontend/`：Vue 工作台、依赖锁定、构建和浏览器测试
+- `static/`：迁移前界面源文件，用于历史对比
 - `data/documents/`：示例企业文档
 - `data/index/`：运行时索引，不提交到 Git
 - `.env.example`、`requirements.txt`、`.gitignore`：配置、依赖和仓库忽略规则

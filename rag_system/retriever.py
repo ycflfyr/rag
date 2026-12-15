@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import pickle
+import os
+from tempfile import NamedTemporaryFile
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,7 @@ class TfidfRetriever:
         self.vectorizer = vectorizer or TfidfVectorizer(analyzer="char", ngram_range=(2, 4), sublinear_tf=True)
         self.matrix = matrix
         self.chunks = chunks or []
+        self.manifest = None
 
     def build(self, chunks: list[DocumentChunk]) -> None:
         self.chunks = chunks
@@ -35,11 +38,23 @@ class TfidfRetriever:
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("wb") as fh:
-            pickle.dump({"vectorizer": self.vectorizer, "matrix": self.matrix, "chunks": self.chunks}, fh)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as fh:
+            temporary = Path(fh.name)
+            try:
+                pickle.dump({"vectorizer": self.vectorizer, "matrix": self.matrix, "chunks": self.chunks,
+                             "manifest": self.manifest}, fh)
+                fh.flush()
+                os.fsync(fh.fileno())
+                fh.close()
+                temporary.replace(path)
+            finally:
+                fh.close()
+                temporary.unlink(missing_ok=True)
 
     @classmethod
     def load(cls, path: Path) -> "TfidfRetriever":
         with path.open("rb") as fh:
             payload = pickle.load(fh)
-        return cls(payload["vectorizer"], payload["matrix"], payload["chunks"])
+        retriever = cls(payload["vectorizer"], payload["matrix"], payload["chunks"])
+        retriever.manifest = payload.get("manifest")
+        return retriever
