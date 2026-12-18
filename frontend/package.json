@@ -8,7 +8,8 @@
     "typecheck": "vue-tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:streaming": "playwright test -c playwright.streaming.config.ts"
   },
   "dependencies": {
     "@lucide/vue": "^1.91.0",

@@ -52,7 +52,7 @@ macOS / Linux：
 
 开发时同时运行 FastAPI 和 `npm --prefix frontend run dev`，并打开 Vite 打印的地址（默认 `http://127.0.0.1:5173/ui/`）。开发代理默认转发到 `http://127.0.0.1:8000`，可在启动 Vite 前设置 `RAG_API_TARGET`。
 
-浏览器回归先完成构建，再从已激活 Python 虚拟环境的终端运行 `npm --prefix frontend exec -- playwright install chromium` 及 `npm --prefix frontend run test:e2e`。Playwright 默认启动独立的临时知识库。使用本机 Edge 时可设置 `RAG_BROWSER_CHANNEL=msedge`。若虚拟环境未激活，可通过 `RAG_TEST_PYTHON` 指定其 Python 可执行文件。
+浏览器回归先完成构建，再从已激活 Python 虚拟环境的终端运行 `npm --prefix frontend exec -- playwright install chromium` 及 `npm --prefix frontend run test:e2e`。Playwright 默认启动独立的临时知识库。使用本机 Edge 时可设置 `RAG_BROWSER_CHANNEL=msedge`。若虚拟环境未激活，可通过 `RAG_TEST_PYTHON` 指定其 Python 可执行文件。`npm --prefix frontend run test:e2e:streaming` 会启动独立的本地 OpenAI 兼容慢速流服务，专门验收浏览器停止生成、上游取消及中断状态持久化，不会连接外部模型。
 
 ## 演示步骤
 
