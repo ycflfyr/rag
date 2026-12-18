@@ -44,10 +44,12 @@ async function removeSession() {
     <SessionList :items="chat.history" :active="chat.active?.id" :busy="chat.busy" @create="chat.create" @select="chat.open" @remove="deleteId = $event" />
     <div class="chat">
       <div class="conversation">
-        <h1 class="page-title">知识问答</h1>
+        <div class="chat-heading"><div><p class="eyebrow">企业知识助手</p><h1 class="page-title">知识问答</h1></div><span class="mode"><i></i>已连接知识库</span></div>
         <p v-if="chat.error && !chat.turns.some(turn => turn.error)" class="notice error" role="alert">{{ chat.error }}</p>
         <div v-if="!chat.turns.length" class="welcome">
           <span class="mark"><Layers :size="23" /></span>
+          <h2>让知识为你所用</h2><p class="welcome-copy">从企业文档中寻找可信答案，每个回答都附有可追溯的来源。</p>
+          <p class="suggest-label">试着问问</p>
           <div class="examples"><button v-for="example in examples" :key="example" type="button" @click="chat.draft = example; input?.focus()">{{ example }}</button></div>
         </div>
         <template v-else>
@@ -72,24 +74,37 @@ async function removeSession() {
 </template>
 
 <style scoped>
-.chat-page { min-height:calc(100dvh - 58px); display:grid; grid-template-columns:220px minmax(0,1fr); }
+.chat-page { min-height:calc(100dvh - 59px); display:grid; grid-template-columns:248px minmax(0,1fr); }
 .chat { min-width:0; display:flex; flex-direction:column; }
-.conversation { width:min(100%,800px); margin:0 auto; padding:20px 24px; flex:1; width:100%; }
-.page-title { margin:0 0 18px; font-size:22px; }
-.welcome { text-align:center; padding-top:75px; } .mark { margin:auto; display:grid; place-items:center; width:44px; height:44px; color:var(--accent); background:var(--accent-soft); border-radius:8px; }
-.welcome h1 { margin:14px 0 26px; font-size:31px; }
-.examples { max-width:590px; margin:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.examples button { min-height:48px; padding:8px; background:white; color:var(--ink); border:1px solid var(--line); border-radius:8px; font-size:13px; }
-.examples button:hover { background:var(--rail); }
+.conversation { width:min(100%,900px); margin:0 auto; padding:27px 38px; flex:1; }
+.chat-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+.eyebrow { color:var(--accent); font-weight:700; font-size:10px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:4px; }
+.page-title { margin:0; font-size:24px; letter-spacing:-.035em; }
+.mode { display:flex; align-items:center; gap:7px; color:#777b86; font-size:11px; padding:7px 10px; border:1px solid #ecebf1; background:#ffffffb8; border-radius:999px; }
+.mode i { width:6px; height:6px; border-radius:50%; background:#42a77b; }
+.welcome { text-align:center; padding:72px 10px 38px; }
+.mark { margin:auto; display:grid; place-items:center; width:50px; height:50px; color:var(--accent); background:linear-gradient(145deg,#f1edff,#e9e5ff); border:1px solid #e6e0ff; border-radius:16px; box-shadow:0 7px 20px #5142c512; }
+.welcome h2 { margin:17px 0 5px; font-size:25px; letter-spacing:-.04em; }
+.welcome-copy { color:var(--muted); font-size:13px; }
+.suggest-label { max-width:630px; margin:29px auto 10px; text-align:left; color:#989ba5; font-size:11px; font-weight:650; }
+.examples { max-width:630px; margin:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.examples button { min-height:58px; padding:11px 13px; text-align:left; background:#ffffffc9; color:#454955; border:1px solid #eae9ef; border-radius:12px; font-size:12px; transition:all .16s; }
+.examples button:hover { background:white; border-color:#cbc4f4; box-shadow:0 5px 15px #372c720d; transform:translateY(-1px); }
 .toolbar { display:flex; justify-content:flex-end; margin-bottom:10px; }
-.composer-area { position:sticky; bottom:0; background:white; padding:8px 24px 13px; }
-.composer { display:flex; align-items:end; gap:8px; max-width:752px; margin:auto; border:1px solid #d5dbe5; border-radius:8px; padding:8px; }
-.composer:focus-within { border-color:var(--accent); } textarea { border:0; flex:1; min-width:0; padding:5px; resize:vertical; max-height:160px; } textarea:focus { outline:none; }
+.composer-area { position:sticky; bottom:0; background:linear-gradient(180deg,transparent,#fbfaf9 16%); padding:20px 38px 14px; }
+.composer { display:flex; align-items:end; gap:8px; max-width:790px; margin:auto; border:1px solid #e2e0e9; border-radius:15px; padding:9px; background:white; box-shadow:0 8px 26px #28243d0b; transition:border-color .15s,box-shadow .15s; }
+.composer:focus-within { border-color:#b8aff7; box-shadow:0 0 0 3px #5b4bd811,0 8px 26px #28243d0b; } textarea { border:0; flex:1; min-width:0; padding:7px 8px; resize:vertical; max-height:160px; background:transparent; } textarea:focus { outline:none; }
 .note,.copy-status { text-align:center; margin-top:6px; font-size:12px; }
 .stop { flex:none; }
 @media(max-width:740px) {
   .chat-page { min-height:calc(100dvh - 134px); display:block; }
-  .conversation,.composer-area { padding-inline:14px; } .welcome { padding-top:38px; } .welcome h1 { font-size:25px; }
+  .conversation,.composer-area { padding-inline:17px; } .welcome { padding-top:44px; } .welcome h2 { font-size:22px; }
   .examples { grid-template-columns:1fr; }
 }
+@media(min-width:741px) and (max-width:980px) {
+  .chat-page { grid-template-columns:205px minmax(0,1fr); }
+  .conversation,.composer-area { padding-inline:22px; }
+  .examples { grid-template-columns:1fr; }
+}
+@media(max-width:390px) { .mode { font-size:0; padding:8px; } .mode i { width:7px;height:7px } .chat-heading { margin-bottom:12px } }
 </style>

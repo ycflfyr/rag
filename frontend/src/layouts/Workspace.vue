@@ -17,44 +17,53 @@ onMounted(workspace.refreshHealth)
 <template>
   <div class="shell">
     <aside class="rail">
-      <RouterLink class="brand" to="/chat"><span><Layers :size="21" /></span><strong>知库<small>企业知识工作台</small></strong></RouterLink>
+      <RouterLink class="brand" to="/chat"><span><Layers :size="20" /></span><strong>知库<small>企业知识工作台</small></strong></RouterLink>
+      <p class="nav-label">工作空间</p>
       <nav aria-label="工作台">
         <RouterLink v-for="link in links" :key="link.name" :to="{ name: link.name }">
           <component :is="link.icon" :size="17" aria-hidden="true" />{{ link.label }}
         </RouterLink>
       </nav>
-      <div class="health"><i :class="{ good: workspace.health }"></i>{{ workspace.health ? '服务正常' : workspace.healthError ? '服务连接异常' : '正在检查服务' }}</div>
+      <div class="health-card"><div class="health"><i :class="{ good: workspace.health }"></i>{{ workspace.health ? '服务正常' : workspace.healthError ? '服务连接异常' : '正在检查服务' }}</div><small>知库工作台 · 本地实例</small></div>
     </aside>
     <main>
-      <header><span>工作台</span><span aria-hidden="true">/</span><strong>{{ route.meta.title }}</strong></header>
+      <header><div class="crumb"><span>工作空间</span><span class="slash" aria-hidden="true">/</span><strong>{{ route.meta.title }}</strong></div><span class="environment"><i></i>本地环境</span></header>
       <RouterView />
     </main>
   </div>
 </template>
 
 <style scoped>
-.shell { display:grid; grid-template-columns:220px minmax(0,1fr); min-height:100dvh; }
-.rail { height:100dvh; position:sticky; top:0; padding:24px 14px 14px; display:flex; flex-direction:column; background:var(--rail); border-right:1px solid var(--line); }
-.brand { display:flex; align-items:center; gap:10px; margin:0 6px 28px; color:var(--ink); font-size:19px; }
-.brand span { width:36px; height:36px; display:grid; place-items:center; background:var(--accent); color:white; border-radius:8px; }
+.shell { display:grid; grid-template-columns:244px minmax(0,1fr); min-height:100dvh; }
+.rail { height:100dvh; position:sticky; top:0; padding:27px 17px 17px; display:flex; flex-direction:column; background:rgba(255,255,255,.84); border-right:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:11px; margin:0 7px 36px; color:var(--ink); font-size:19px; letter-spacing:-.035em; }
+.brand span { width:37px; height:37px; display:grid; place-items:center; background:linear-gradient(145deg,#6f5be7,#4b3abf); color:white; border-radius:12px; box-shadow:0 5px 12px #5142c52b; }
 .brand small { display:block; font-size:11px; color:var(--muted); font-weight:500; margin-top:2px; }
-nav { display:grid; gap:4px; }
-nav a { display:flex; align-items:center; gap:9px; min-height:41px; padding:6px 10px; border-radius:8px; color:var(--muted); font-size:14px; }
-nav a:hover { background:#edf0f3; }
-nav a.router-link-active { background:var(--accent-soft); color:var(--accent); font-weight:650; }
-.health { margin-top:auto; padding:14px 8px 4px; border-top:1px solid var(--line); color:var(--muted); display:flex; align-items:center; gap:8px; font-size:12px; }
-.health i { width:8px; height:8px; border-radius:50%; background:#8c6870; }
-.health i.good { background:#278164; }
+.nav-label { margin:0 10px 10px; color:#a0a2ab; font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+nav { display:grid; gap:5px; }
+nav a { display:flex; align-items:center; gap:11px; min-height:43px; padding:7px 11px; border-radius:10px; color:#737783; font-size:13px; font-weight:550; transition:background .16s,color .16s; }
+nav a:hover { background:#f6f5fa; color:var(--ink); }
+nav a.router-link-active { background:var(--accent-soft); color:var(--accent); font-weight:680; }
+.health-card { margin-top:auto; padding:12px 11px 9px; border:1px solid #eeeef2; border-radius:12px; background:#fbfbfc; }
+.health { color:var(--ink); display:flex; align-items:center; gap:8px; font-size:12px; font-weight:650; }
+.health-card small { display:block; margin:6px 0 0 16px; color:#9a9ca5; font-size:10px; }
+.health i { width:7px; height:7px; border-radius:50%; background:#c2767c; box-shadow:0 0 0 3px #f9e9ea; }
+.health i.good { background:#38a17a; box-shadow:0 0 0 3px #e6f5ee; }
 main { min-width:0; }
-header { min-height:58px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); padding:0 27px; font-size:13px; color:var(--muted); }
-header strong { color:var(--ink); }
+.crumb { min-height:58px; display:flex; align-items:center; gap:10px; font-size:12px; color:#9699a3; }
+.crumb strong { color:#454955; font-weight:620; }
+header { min-height:59px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ededf0; padding:0 34px; background:#ffffffa8; }
+.slash { color:#c6c6ce; }
+.environment { color:#858994; font-size:11px; display:flex; align-items:center; gap:7px; }
+.environment i { width:6px; height:6px; border-radius:50%; background:#43a77d; }
 @media(max-width:740px) {
-  .shell { display:block; } .rail { height:auto; position:static; padding:10px 12px; border-right:0; border-bottom:1px solid var(--line); }
-  .brand { margin:0 0 8px; font-size:16px; } .brand span { width:30px; height:30px; }
+  .shell { display:block; } .rail { height:auto; position:static; padding:11px 13px 9px; border-right:0; border-bottom:1px solid var(--line); }
+  .brand { margin:0 0 9px; font-size:16px; } .brand span { width:31px; height:31px; border-radius:10px; }
   .brand small { display:inline; margin-left:8px; }
-  nav { grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; }
-  nav a { justify-content:center; gap:4px; padding:4px 1px; font-size:12px; }
-  nav svg { width:14px; flex:none; } .health { display:none; } header { min-height:43px; padding-inline:15px; }
+  .nav-label,.health-card { display:none; }
+  nav { grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
+  nav a { justify-content:center; gap:5px; padding:5px 1px; min-height:37px; font-size:11px; }
+  nav svg { width:14px; flex:none; } .crumb { min-height:42px; } header { min-height:43px; padding-inline:16px; }
 }
 @media(max-width:350px) { nav svg { display:none; } }
 </style>

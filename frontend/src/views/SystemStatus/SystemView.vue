@@ -27,7 +27,10 @@ onMounted(workspace.refreshHealth)
   </section>
 </template>
 <style scoped>
-.stats { margin:16px 0 24px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-block:1px solid var(--line); }
-.stats div { padding:12px 8px; } .stats div + div { border-left:1px solid var(--line); } dt { color:var(--muted); font-size:12px; } dd { margin:3px 0 0; overflow-wrap:anywhere; } .stats dd { font-size:20px; font-weight:650; }
-h2 { font-size:16px; } .provider div { padding:9px 0; display:grid; grid-template-columns:110px minmax(0,1fr); border-bottom:1px solid var(--line); }
+.stats { margin:22px 0 31px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.stats div { padding:17px 18px; background:#fff; border:1px solid #ecebf0; border-radius:13px; box-shadow:0 6px 20px #28243d07; }
+dt { color:var(--muted); font-size:11px; } dd { margin:5px 0 0; overflow-wrap:anywhere; } .stats dd { font-size:24px; line-height:1.2; letter-spacing:-.04em; font-weight:680; }
+h2 { font-size:16px; letter-spacing:-.02em; margin:0 0 9px; } .provider { padding:4px 17px; background:#fff; border:1px solid #ecebf0; border-radius:13px; }
+.provider div { padding:12px 0; display:grid; grid-template-columns:140px minmax(0,1fr); border-bottom:1px solid #f0eff3; } .provider div:last-child { border-bottom:0; }
+@media(max-width:550px) { .stats { gap:7px; } .stats div { padding:12px 9px; } .stats dd { font-size:20px; } .provider { padding-inline:12px; } .provider div { grid-template-columns:100px minmax(0,1fr); gap:8px; } }
 </style>

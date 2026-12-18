@@ -54,9 +54,11 @@ async function run() {
   </section>
 </template>
 <style scoped>
-.query { display:grid; grid-template-columns:minmax(0,1fr) 76px 88px auto; gap:9px; align-items:end; }
+.query { display:grid; grid-template-columns:minmax(0,1fr) 76px 88px auto; gap:11px; align-items:end; margin:22px 0 18px; padding:17px; background:#fff; border:1px solid #ecebf0; border-radius:14px; box-shadow:0 7px 24px #28243d08; }
+.query label { color:#717580; font-size:11px; font-weight:620; }
 .query input { display:block; margin-top:4px; }
 .comparison { display:grid; gap:18px; } .comparison.paired { grid-template-columns:repeat(2,minmax(0,1fr)); }
-h2 { font-size:16px; margin:18px 0 4px; } .muted { overflow-wrap:anywhere; } .empty { margin-top:14px; }
+.comparison > section { min-width:0; padding:17px; background:#ffffffb8; border:1px solid #ecebf0; border-radius:14px; }
+h2 { font-size:15px; letter-spacing:-.02em; margin:0 0 5px; } .muted { overflow-wrap:anywhere; } .empty { margin-top:14px; }
 @media(max-width:670px) { .query { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; } .query label:first-child { grid-column:1/-1; } .comparison.paired { grid-template-columns:minmax(0,1fr); } }
 </style>

@@ -17,10 +17,14 @@ defineEmits<{ create: []; select: [id: string]; remove: [id: string] }>()
   </aside>
 </template>
 <style scoped>
-.history { min-width:0; padding:14px; border-right:1px solid var(--line); }
+.history { min-width:0; padding:20px 13px; border-right:1px solid #ecebf0; background:#ffffff70; }
+.head { display:flex; align-items:center; justify-content:space-between; gap:5px; margin:0 0 14px; }
+.head strong { font-size:11px; color:#777a85; letter-spacing:.02em; }
+.head :deep(.button) { min-height:32px; padding:5px 8px; font-size:11px; border-radius:8px; }
 .entry { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; border-radius:8px; }
-.entry.selected { background:var(--accent-soft); }
-.label { text-align:left; background:transparent; border:0; min-width:0; padding:7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.items { max-height:48vh; overflow-y:auto; }
+.entry.selected { background:var(--accent-soft); color:var(--accent); }
+.entry:hover:not(.selected) { background:#f5f4f8; }
+.label { text-align:left; background:transparent; border:0; min-width:0; padding:9px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+.items { max-height:58vh; overflow-y:auto; }
 @media(max-width:740px) { .history { border-right:0; border-bottom:1px solid var(--line); } .items { max-height:115px; } }
 </style>

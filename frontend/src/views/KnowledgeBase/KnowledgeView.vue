@@ -57,15 +57,15 @@ onMounted(load)
 </script>
 <template>
   <section class="page" aria-labelledby="library-heading">
-    <div class="head"><h1 id="library-heading">知识库</h1><button class="button secondary" :disabled="!!busy" @click="rebuild"><RefreshCw :size="16" />重建索引</button></div>
+    <div class="head"><div><p class="eyebrow">企业知识</p><h1 id="library-heading">知识库</h1><p class="subtitle">管理文档并维护可供问答检索的知识内容。</p></div><button class="button secondary" :disabled="!!busy" @click="rebuild"><RefreshCw :size="16" />重建索引</button></div>
     <form class="upload" @submit.prevent="upload">
-      <label for="document-file">选择文档 <span class="muted">TXT、Markdown、PDF、DOCX</span></label>
-      <input ref="input" id="document-file" type="file" accept=".txt,.md,.pdf,.docx" :disabled="!!busy" @change="choose">
+      <div class="upload-copy"><span class="upload-icon"><Upload :size="18" /></span><div><label for="document-file">导入企业文档</label><p class="muted">支持 TXT、Markdown、PDF、DOCX 格式</p></div></div>
+      <input ref="input" id="document-file" aria-label="选择文档" type="file" accept=".txt,.md,.pdf,.docx" :disabled="!!busy" @change="choose">
       <button class="button primary" type="submit" :disabled="!selected || !!busy"><Upload :size="16" />导入文档</button>
       <progress v-if="busy === 'upload'" aria-label="文档上传进度" :value="progress" max="100" />
     </form>
     <p v-if="feedback" class="notice" :class="{ error: failed }" role="status">{{ feedback }}</p>
-    <div class="list-head"><h2>文档列表</h2><span class="muted" v-if="!loading && !documentError">{{ documents.length }} 份</span></div>
+    <div class="list-head"><div><h2>文档</h2><p class="muted">已添加到知识库的内容</p></div><span class="count" v-if="!loading && !documentError">{{ documents.length }} 份</span></div>
     <p v-if="loading" class="muted" role="status">正在加载文档…</p>
     <div v-else-if="documentError" class="notice error"><p>{{ documentError }}</p><button class="button secondary" @click="load">重新加载文档</button></div>
     <p v-else-if="!documents.length" class="muted">暂无文档</p>
@@ -76,11 +76,16 @@ onMounted(load)
   </section>
 </template>
 <style scoped>
-.upload { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; align-items:end; padding:13px; background:var(--rail); border-radius:8px; }
-.upload label { grid-column:1/-1; font-weight:650; } .upload label span { margin-left:6px; font-weight:400; }
-.upload input { width:100%; min-width:0; padding:6px 0; font-size:12px; } progress { grid-column:1/-1; width:100%; accent-color:var(--accent); }
-.list-head { display:flex; justify-content:space-between; align-items:center; margin:20px 0 8px; } h2 { font-size:16px; margin:0; }
-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; text-align:left; } th,td { padding:9px 7px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; } th { color:var(--muted); background:var(--rail); } th:first-child { width:46%; } td svg { vertical-align:middle; margin-right:5px; color:var(--accent); }
-.document-link { border:0; background:none; color:var(--accent); cursor:pointer; font:inherit; text-align:left; text-decoration:underline; }
-@media(max-width:440px) { .upload { grid-template-columns:1fr; } .upload button { justify-self:start; } th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3) { display:none; } th:first-child { width:55%; } }
+.eyebrow { color:var(--accent); font-weight:700; font-size:10px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:5px; }
+.subtitle { color:var(--muted); font-size:13px; margin-top:6px; }
+.upload { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 18px; align-items:center; margin-top:23px; padding:18px 19px; background:#fff; border:1px solid #ecebf0; border-radius:15px; box-shadow:0 7px 24px #28243d08; }
+.upload-copy { display:flex; align-items:center; gap:12px; grid-column:1/-1; }
+.upload-icon { width:39px;height:39px; display:grid; place-items:center; flex:none; color:var(--accent); background:var(--accent-soft); border-radius:12px; }
+.upload label { font-weight:680; font-size:13px; cursor:pointer; } .upload .muted { font-size:11px; margin-top:2px; }
+.upload input { width:100%; min-width:0; padding:5px 0; font-size:12px; } progress { grid-column:1/-1; width:100%; accent-color:var(--accent); }
+.list-head { display:flex; justify-content:space-between; align-items:center; margin:29px 0 12px; } h2 { font-size:16px; letter-spacing:-.02em; margin:0; } .list-head .muted { font-size:11px; margin-top:2px; }
+.count { border-radius:999px; background:#f1f0f5; color:#686b76; padding:4px 9px; font-size:11px; font-weight:650; }
+table { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:12px; text-align:left; overflow:hidden; background:#ffffffad; border:1px solid #ecebf0; border-radius:13px; } th,td { padding:13px 12px; border-bottom:1px solid #efeff3; overflow-wrap:anywhere; } th { color:#888b96; font-size:10px; font-weight:650; background:#faf9fb; } th:first-child { width:46%; } tbody tr:last-child td { border-bottom:0; } tbody tr:hover { background:#fbfaff; } td svg { vertical-align:middle; margin-right:7px; color:var(--accent); }
+.document-link { border:0; background:none; color:#343743; cursor:pointer; font:inherit; font-weight:620; text-align:left; } .document-link:hover { color:var(--accent); }
+@media(max-width:540px) { .upload { grid-template-columns:1fr; padding:15px; } .upload button { justify-self:start; } th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3) { display:none; } th:first-child { width:63%; } th,td { padding:11px 9px; } }
 </style>
