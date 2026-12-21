@@ -1,12 +1,44 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '../api/client'
-import type { Answer, Health } from '../types/api'
+import type { Answer, AuthUser, Health } from '../types/api'
 
 export const useWorkspace = defineStore('workspace', () => {
   const health = ref<Health>()
   const healthBusy = ref(false)
   const healthError = ref('')
+  const consistency = ref<{ consistent: boolean; missing_from_disk: string[]; changed_on_disk: string[]; unindexed_documents: string[]; index_documents: number; disk_documents: number; index_chunks: number }>()
+  const consistencyError = ref('')
+  const user = ref<AuthUser>()
+  const authBusy = ref(false)
+  const authError = ref('')
+  const authRequired = ref(false)
+  async function refreshUser() {
+    try {
+      user.value = await api.me()
+      authRequired.value = user.value.auth_enabled && !localStorage.getItem('rag_access_token')
+    } catch (cause) {
+      user.value = undefined
+      authRequired.value = (cause as Error).message.includes('HTTP 401')
+    }
+  }
+  async function login(username: string, password: string) {
+    if (authBusy.value) return
+    authBusy.value = true; authError.value = ''
+    try {
+      const result = await api.login(username, password)
+      localStorage.setItem('rag_access_token', result.access_token)
+      user.value = { ...result.user, role: result.user.role as AuthUser['role'], auth_enabled: true }
+      authRequired.value = false
+      window.location.reload()
+    } catch (cause) { authError.value = (cause as Error).message }
+    finally { authBusy.value = false }
+  }
+  function logout() {
+    localStorage.removeItem('rag_access_token')
+    user.value = undefined
+    authRequired.value = true
+  }
   async function refreshHealth() {
     if (healthBusy.value) return
     healthBusy.value = true
@@ -18,11 +50,17 @@ export const useWorkspace = defineStore('workspace', () => {
     } catch (error) {
       health.value = undefined
       healthError.value = (error as Error).message
+      if ((error as Error).message.includes('HTTP 401')) authRequired.value = true
     } finally {
       healthBusy.value = false
     }
   }
-  return { health, healthBusy, healthError, refreshHealth }
+  async function refreshConsistency() {
+    consistencyError.value = ''
+    try { consistency.value = await api.consistency() }
+    catch (error) { consistency.value = undefined; consistencyError.value = (error as Error).message }
+  }
+  return { health, healthBusy, healthError, consistency, consistencyError, user, authBusy, authError, authRequired, refreshUser, login, logout, refreshHealth, refreshConsistency }
 })
 
 export const useChat = defineStore('chat', () => {

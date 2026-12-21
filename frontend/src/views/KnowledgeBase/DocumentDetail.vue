@@ -56,6 +56,17 @@ async function reindex() {
   catch (cause) { error.value = (cause as Error).message }
   finally { busy.value = false }
 }
+async function restore(version: number) {
+  if (!document.value || busy.value || version === document.value.version) return
+  if (!window.confirm(`确认恢复到 v${version}？当前内容会保存为新版本。`)) return
+  busy.value = true; error.value = ''; feedback.value = ''
+  try {
+    document.value = await api.restoreVersion(id.value, version, document.value.version)
+    versions.value = (await api.versions(id.value)).versions
+    feedback.value = `已恢复 v${version}，并生成新版本 v${document.value.version}。`
+  } catch (cause) { error.value = (cause as Error).message }
+  finally { busy.value = false }
+}
 async function remove() {
   if (!document.value || busy.value) return
   busy.value = true; error.value = ''
@@ -96,7 +107,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', beforeUnload))
       </div>
       <DocumentEditor v-if="editing" :content="document.content" :busy="busy" @save="save" @cancel="cancelEdit" @dirty="dirty = $event" />
       <DocumentPreview v-else :document="document" />
-      <DocumentVersionHistory :versions="versions" />
+      <DocumentVersionHistory :versions="versions" :busy="busy" @restore="restore" />
       <section class="chunks"><h2>文档切片（{{ document.chunks.length }}）</h2>
         <details v-for="(chunk, index) in document.chunks" :key="chunk.chunk_uid"><summary>片段 {{ index + 1 }}</summary><pre>{{ chunk.text }}</pre></details>
       </section>

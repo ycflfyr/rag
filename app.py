@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 import uuid
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -18,9 +18,11 @@ from rag_system.documents import DuplicateDocument
 from rag_system.sessions import SessionConflict, Sessions
 from rag_system.streaming import stream_answer
 from rag_system.service import DocumentVersionConflict, KnowledgeBaseService
+from rag_system.auth import AuthManager, AuthenticationError, AuthorizationError, Principal
 
 service = KnowledgeBaseService()
 logger = logging.getLogger("rag.api")
+auth = AuthManager(settings.auth_enabled, settings.auth_secret, settings.auth_users, settings.auth_token_ttl_seconds)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -77,18 +79,63 @@ class DocumentUpdateRequest(BaseModel):
     expected_version: int = Field(ge=1)
 
 
+class RestoreVersionRequest(BaseModel):
+    expected_version: int = Field(ge=1)
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
+
+
+def current_principal(request: Request) -> Principal:
+    if not auth.enabled:
+        return Principal("local", "admin")
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        raise HTTPException(401, "需要登录后才能访问。", headers={"WWW-Authenticate": "Bearer"})
+    try:
+        return auth.verify(header[7:].strip())
+    except AuthenticationError as exc:
+        raise HTTPException(401, str(exc), headers={"WWW-Authenticate": "Bearer"}) from exc
+
+
+def require_role(role: str):
+    def dependency(principal: Principal = Depends(current_principal)):
+        try:
+            auth.require(principal, role)
+        except AuthorizationError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        return principal
+    return dependency
+
+
+@app.post("/api/auth/login")
+def login(payload: LoginRequest):
+    try:
+        principal = auth.authenticate(payload.username, payload.password)
+    except AuthenticationError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    return {"access_token": auth.issue(principal), "token_type": "bearer", "user": {"username": principal.username, "role": principal.role}}
+
+
+@app.get("/api/auth/me")
+def auth_me(principal: Principal = Depends(current_principal)):
+    return {"username": principal.username, "role": principal.role, "auth_enabled": auth.enabled}
+
+
 @app.get("/api/sessions")
-def sessions() -> dict:
+def sessions(_: Principal = Depends(require_role("viewer"))) -> dict:
     return {"sessions": session_store().list()}
 
 
 @app.post("/api/sessions", status_code=201)
-def create_session() -> dict:
+def create_session(_: Principal = Depends(require_role("viewer"))) -> dict:
     return session_store().create()
 
 
 @app.get("/api/sessions/{identifier}")
-def get_session(identifier: str) -> dict:
+def get_session(identifier: str, _: Principal = Depends(require_role("viewer"))) -> dict:
     try:
         return session_store().get(identifier)
     except LookupError as exc:
@@ -96,7 +143,7 @@ def get_session(identifier: str) -> dict:
 
 
 @app.delete("/api/sessions/{identifier}", status_code=204)
-def delete_session(identifier: str) -> Response:
+def delete_session(identifier: str, _: Principal = Depends(require_role("editor"))) -> Response:
     try:
         session_store().delete(identifier)
     except LookupError as exc:
@@ -107,7 +154,7 @@ def delete_session(identifier: str) -> Response:
 
 
 @app.post("/api/sessions/{identifier}/stream", response_class=StreamingResponse)
-def stream_session(identifier: str, payload: TurnRequest, request: Request):
+def stream_session(identifier: str, payload: TurnRequest, request: Request, _: Principal = Depends(require_role("viewer"))):
     question = (payload.question or "").strip()
     if bool(question) == bool(payload.retry):
         raise HTTPException(422, "请选择输入问题或重新生成一条消息。")
@@ -131,7 +178,7 @@ def stream_session(identifier: str, payload: TurnRequest, request: Request):
 
 
 @app.post("/api/sessions/{identifier}/turns/{turn}/stop")
-def stop_turn(identifier: str, turn: str) -> dict:
+def stop_turn(identifier: str, turn: str, _: Principal = Depends(require_role("viewer"))) -> dict:
     return {"interrupted": session_store().finish(identifier, turn, "interrupted")}
 
 
@@ -143,16 +190,21 @@ def index() -> FileResponse:
     return FileResponse(frontend_dist / "index.html")
 
 @app.get("/api/health")
-def health() -> dict:
+def health(_: Principal = Depends(require_role("viewer"))) -> dict:
     service.ensure_loaded()
     return {"status": "ok", "knowledge_base": service.last_build, "provider": service.model_status()}
 
+
+@app.get("/api/knowledge/consistency")
+def knowledge_consistency(_: Principal = Depends(require_role("viewer"))):
+    return service.index_consistency()
+
 @app.get("/api/documents")
-def documents() -> dict:
+def documents(_: Principal = Depends(require_role("viewer"))) -> dict:
     return {"documents": service.list_documents()}
 
 @app.post("/api/documents/import")
-async def import_document(file: UploadFile = File(...)) -> dict:
+async def import_document(file: UploadFile = File(...), _: Principal = Depends(require_role("editor"))) -> dict:
     try:
         target = await run_in_threadpool(service.add_uploaded_file, file.filename or "uploaded.txt", await file.read())
         return {"message": "文档导入成功，请重建知识库", "file": target.name}
@@ -163,7 +215,7 @@ async def import_document(file: UploadFile = File(...)) -> dict:
 
 
 @app.get("/api/documents/{document_id}")
-def document_detail(document_id: str) -> dict:
+def document_detail(document_id: str, _: Principal = Depends(require_role("viewer"))) -> dict:
     try:
         return service.document_detail(document_id)
     except FileNotFoundError as exc:
@@ -171,15 +223,31 @@ def document_detail(document_id: str) -> dict:
 
 
 @app.get("/api/documents/{document_id}/versions")
-def document_versions(document_id: str) -> dict:
+def document_versions(document_id: str, _: Principal = Depends(require_role("viewer"))) -> dict:
     try:
         return {"versions": service.document_versions(document_id)}
     except FileNotFoundError as exc:
         raise HTTPException(404, "文档不存在。") from exc
 
 
+@app.post("/api/documents/{document_id}/versions/{version}/restore")
+def restore_document_version(document_id: str, version: int, payload: RestoreVersionRequest,
+                             _: Principal = Depends(require_role("editor"))):
+    try:
+        return service.restore_document_version(document_id, version, payload.expected_version)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "文档不存在。") from exc
+    except DocumentVersionConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        logger.error("document_restore_failed error_type=%s", type(exc).__name__)
+        raise HTTPException(500, "历史版本恢复失败，当前文档和索引已保留。") from exc
+
+
 @app.get("/api/documents/{document_id}/preview")
-def document_preview(document_id: str):
+def document_preview(document_id: str, _: Principal = Depends(require_role("viewer"))):
     try:
         path = service._find_document(document_id)
     except FileNotFoundError as exc:
@@ -190,7 +258,7 @@ def document_preview(document_id: str):
 
 
 @app.put("/api/documents/{document_id}")
-def update_document(document_id: str, payload: DocumentUpdateRequest):
+def update_document(document_id: str, payload: DocumentUpdateRequest, _: Principal = Depends(require_role("editor"))):
     try:
         return service.update_document(document_id, payload.content.encode("utf-8"), payload.expected_version)
     except FileNotFoundError as exc:
@@ -207,7 +275,7 @@ def update_document(document_id: str, payload: DocumentUpdateRequest):
 
 
 @app.post("/api/documents/{document_id}/version")
-async def upload_document_version(document_id: str, file: UploadFile = File(...), expected_version: int = Form(..., ge=1)):
+async def upload_document_version(document_id: str, file: UploadFile = File(...), expected_version: int = Form(..., ge=1), _: Principal = Depends(require_role("editor"))):
     try:
         target = service._find_document(document_id)
         if Path(file.filename or "").suffix.lower() != target.suffix.lower():
@@ -227,7 +295,7 @@ async def upload_document_version(document_id: str, file: UploadFile = File(...)
 
 
 @app.delete("/api/documents/{document_id}")
-def delete_document(document_id: str) -> dict:
+def delete_document(document_id: str, _: Principal = Depends(require_role("editor"))) -> dict:
     try:
         return service.delete_document(document_id)
     except FileNotFoundError as exc:
@@ -237,19 +305,19 @@ def delete_document(document_id: str) -> dict:
         raise HTTPException(500, "删除失败，请刷新文档列表核对状态。") from exc
 
 @app.post("/api/knowledge/rebuild")
-def rebuild() -> dict:
+def rebuild(_: Principal = Depends(require_role("editor"))) -> dict:
     try:
         return {"message": "知识库构建完成", **service.rebuild()}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"构建失败: {exc}") from exc
 
 @app.post("/api/ask")
-def ask(payload: AskRequest, request: Request) -> dict:
+def ask(payload: AskRequest, request: Request, _: Principal = Depends(require_role("viewer"))) -> dict:
     return service.ask(payload.question, payload.top_k, request.state.request_id)
 
 
 @app.post("/api/retrieval")
-def retrieval(payload: RetrievalRequest) -> dict:
+def retrieval(payload: RetrievalRequest, _: Principal = Depends(require_role("viewer"))) -> dict:
     started = time.perf_counter()
     threshold = service.config.min_score if payload.min_score is None else payload.min_score
     limit = payload.top_k or service.config.top_k

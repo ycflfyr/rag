@@ -21,9 +21,10 @@ export const sessions = {
 
 export async function stream(id: string, payload: { question: string } | { retry: string },
   signal: AbortSignal, receive: (event: StreamEvent) => void) {
+  const token = localStorage.getItem('rag_access_token')
   const response = await fetch(`/api/sessions/${id}/stream`, {
     method: 'POST', body: JSON.stringify(payload), signal,
-    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   }).catch(() => { throw new Error('无法连接服务，请重试。') })
   if (!response.ok) {
     const error = await response.json().catch(() => null)

@@ -141,6 +141,13 @@ class KnowledgeBaseService:
     def candidates(self, question: str, top_k: int) -> list[dict[str, Any]]:
         with self._documents_lock:
             self.ensure_loaded()
+            # External edits and deletions can happen outside the API. Never serve
+            # evidence from a manifest whose source files no longer match it.
+            manifest = self.retriever.manifest or {}
+            disk = {path.relative_to(self.config.docs_dir).as_posix(): digest(path)
+                    for path in files(self.config.docs_dir)}
+            if any(disk.get(path) != signature for path, signature in manifest.items()):
+                self._rebuild(None)
             retriever = self.retriever
             assert retriever is not None
             strategy = self.config.retrieval_strategy
@@ -372,6 +379,11 @@ class KnowledgeBaseService:
                     version INTEGER NOT NULL, content_hash TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS document_version_content (
+                    document_id TEXT NOT NULL, version INTEGER NOT NULL,
+                    content BLOB NOT NULL,
+                    PRIMARY KEY(document_id, version)
+                );
             """)
             pending = db.execute("SELECT document_id,path,version,content_hash,updated_at FROM pending_document_versions").fetchall()
             manifest = (self.retriever.manifest or {}) if self.retriever else {}
@@ -380,6 +392,8 @@ class KnowledgeBaseService:
                 if path.is_file() and digest(path) == signature and manifest.get(relative) == signature:
                     db.execute("INSERT OR IGNORE INTO document_versions VALUES (?,?,?,?)",
                                (identifier, version, signature, updated_at))
+                    db.execute("INSERT OR IGNORE INTO document_version_content VALUES (?,?,?)",
+                               (identifier, version, path.read_bytes()))
                 db.execute("DELETE FROM pending_document_versions WHERE document_id=?", (identifier,))
             for path in files(self.config.docs_dir):
                 relative = path.relative_to(self.config.docs_dir).as_posix()
@@ -389,6 +403,19 @@ class KnowledgeBaseService:
                 if latest is None:
                     db.execute("INSERT OR IGNORE INTO document_versions VALUES (?,1,?,?)",
                                (identifier, signature, datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()))
+                # Legacy databases may already have multiple version records but no
+                # snapshots. Snapshot only the version whose hash matches disk; never
+                # label today's content as an older historical version.
+                snapshot_version = db.execute(
+                    "SELECT version FROM document_versions WHERE document_id=? AND content_hash=?",
+                    (identifier, signature),
+                ).fetchone()
+                if snapshot_version and db.execute(
+                    "SELECT 1 FROM document_version_content WHERE document_id=? AND version=?",
+                    (identifier, snapshot_version[0]),
+                ).fetchone() is None:
+                    db.execute("INSERT INTO document_version_content VALUES (?,?,?)",
+                               (identifier, snapshot_version[0], path.read_bytes()))
 
     @contextmanager
     def _version_db(self):
@@ -463,6 +490,8 @@ class KnowledgeBaseService:
                 manifest = {}
                 errors = []
                 for path in files(self.config.docs_dir):
+                    if path == staged_doc:
+                        continue
                     relative = path.relative_to(self.config.docs_dir).as_posix()
                     fingerprint = signature if path == target else digest(path)
                     parts, error = (parse(self.config, staged_doc, len(chunks), logical_path) if path == target
@@ -483,6 +512,8 @@ class KnowledgeBaseService:
                 version = current_info["version"] + 1
                 updated_at = datetime.now(timezone.utc).isoformat()
                 with self._version_db() as db:
+                    db.execute("INSERT OR IGNORE INTO document_version_content VALUES (?,?,?)",
+                               (identifier, current_info["version"], target.read_bytes()))
                     db.execute("INSERT INTO pending_document_versions VALUES (?,?,?,?,?)",
                                (identifier, logical_path, version, signature, updated_at))
                 target.replace(backup_doc)
@@ -492,6 +523,7 @@ class KnowledgeBaseService:
                 candidate_index.replace(self.config.index_path)
                 with self._version_db() as db:
                     db.execute("INSERT INTO document_versions VALUES (?,?,?,?)", (identifier, version, signature, updated_at))
+                    db.execute("INSERT OR REPLACE INTO document_version_content VALUES (?,?,?)", (identifier, version, content))
                     db.execute("DELETE FROM pending_document_versions WHERE document_id=?", (identifier,))
                 self.retriever = retriever
                 self._ranking = None
@@ -509,6 +541,8 @@ class KnowledgeBaseService:
                         db.execute("DELETE FROM document_versions WHERE document_id=? AND version=? AND content_hash=?",
                                    (identifier, version, signature))
                     db.execute("DELETE FROM pending_document_versions WHERE document_id=?", (identifier,))
+                    if 'version' in locals():
+                        db.execute("DELETE FROM document_version_content WHERE document_id=? AND version=?", (identifier, version))
                 raise
             finally:
                 staged_doc.unlink(missing_ok=True)
@@ -531,6 +565,7 @@ class KnowledgeBaseService:
                 self._init_versions()
                 with self._version_db() as db:
                     db.execute("DELETE FROM document_versions WHERE document_id=?", (identifier,))
+                    db.execute("DELETE FROM document_version_content WHERE document_id=?", (identifier,))
                 return self.last_build
             staged = target.with_name("." + target.name + ".deleting")
             if staged.exists():
@@ -548,6 +583,7 @@ class KnowledgeBaseService:
             self._init_versions()
             with self._version_db() as db:
                 db.execute("DELETE FROM document_versions WHERE document_id=?", (identifier,))
+                db.execute("DELETE FROM document_version_content WHERE document_id=?", (identifier,))
             return summary
 
     def add_uploaded_file(self, filename: str, content: bytes) -> Path:
@@ -573,3 +609,26 @@ class KnowledgeBaseService:
                     stream.close()
                     staged.unlink(missing_ok=True)
         return target
+
+    def restore_document_version(self, identifier: str, version: int, expected_version: int):
+        with self._documents_lock:
+            target = self._find_document(identifier)
+            self._init_versions()
+            with self._version_db() as db:
+                row = db.execute("SELECT content FROM document_version_content WHERE document_id=? AND version=?", (identifier, version)).fetchone()
+            if not row:
+                raise ValueError("该历史版本没有可恢复的内容快照。")
+            return self.update_document(identifier, bytes(row[0]), expected_version, upload_version=target.suffix.lower() not in {".md", ".txt"})
+
+    def index_consistency(self) -> dict[str, Any]:
+        with self._documents_lock:
+            self.ensure_loaded()
+            manifest = self.retriever.manifest or {}
+            current = {p.relative_to(self.config.docs_dir).as_posix(): digest(p) for p in files(self.config.docs_dir)}
+            missing = sorted(set(manifest) - set(current))
+            changed = sorted(path for path, signature in manifest.items() if current.get(path) != signature)
+            unindexed = sorted(set(current) - set(manifest))
+            return {"consistent": not (missing or changed or unindexed), "missing_from_disk": missing,
+                    "changed_on_disk": changed, "unindexed_documents": unindexed,
+                    "index_documents": len(manifest), "disk_documents": len(current),
+                    "index_chunks": len(self.retriever.chunks)}

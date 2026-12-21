@@ -38,6 +38,10 @@ class Settings:
     llm_model: str = os.getenv("LLM_MODEL", os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
     llm_timeout_seconds: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "20"))
     llm_max_retries: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
+    auth_enabled: bool = os.getenv("AUTH_ENABLED", "false").lower() in {"1", "true", "yes"}
+    auth_secret: str = field(default=os.getenv("AUTH_SECRET", ""), repr=False)
+    auth_users: str = field(default=os.getenv("AUTH_USERS", ""), repr=False)
+    auth_token_ttl_seconds: int = int(os.getenv("AUTH_TOKEN_TTL_SECONDS", "28800"))
 
     def ensure_dirs(self) -> None:
         self.docs_dir.mkdir(parents=True, exist_ok=True)

@@ -34,4 +34,5 @@ export interface Health {
   knowledge_base: IndexSummary
   provider?: { state: string; model?: string; last_call?: ModelCall; last_error?: ModelCall }
 }
+export interface AuthUser { username: string; role: 'viewer' | 'editor' | 'admin'; auth_enabled: boolean }
 export interface RetrievalResult { sources: Evidence[]; strategy: string; min_score: number; elapsed_ms: number }
