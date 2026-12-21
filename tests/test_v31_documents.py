@@ -179,6 +179,27 @@ class DocumentLifecycleTests(unittest.TestCase):
         self.assertEqual(pdf_info["parse_status"], "failed")
         self.assertEqual(self.service.document_detail(pdf_info["id"])["content"], "")
 
+    def test_docx_table_header_and_footer_text_are_indexed(self):
+        from docx import Document
+        doc = Document()
+        doc.add_paragraph("差旅申请说明")
+        table = doc.add_table(rows=2, cols=2)
+        table.cell(0, 0).text = "项目"
+        table.cell(0, 1).text = "审批时限"
+        table.cell(1, 0).text = "差旅"
+        table.cell(1, 1).text = "出发前 5 个工作日审批"
+        doc.sections[0].header.paragraphs[0].text = "内部制度"
+        doc.sections[0].footer.paragraphs[0].text = "文档编号 TR-01"
+        path = Path(self.config.docs_dir) / "travel.docx"
+        doc.save(path)
+        chunks = self.service.rebuild()
+        identifier = next(row["id"] for row in self.service.list_documents() if row["name"] == path.name)
+        detail = self.service.document_detail(identifier)
+        self.assertIn("出发前 5 个工作日审批", detail["content"])
+        self.assertIn("内部制度", detail["content"])
+        self.assertIn("文档编号 TR-01", detail["content"])
+        self.assertGreaterEqual(chunks["chunks"], 1)
+
     def test_external_edit_is_rejected_without_overwriting(self):
         path = self.service.add_uploaded_file("outside.txt", "最初内容。".encode())
         self.service.rebuild()

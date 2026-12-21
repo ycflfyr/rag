@@ -31,7 +31,7 @@ class DocumentVersionConflict(ValueError):
 class KnowledgeBaseService:
     def __init__(self, config: Settings = settings, llm_provider: Any = None):
         self.config = config
-        if config.retrieval_strategy not in {"tfidf", "hybrid", "rerank", "hybrid_rerank"}:
+        if config.retrieval_strategy not in {"tfidf", "hybrid", "rerank", "hybrid_rerank", "rrf", "rrf_rerank"}:
             raise ValueError("Unsupported RETRIEVAL_STRATEGY")
         self._ranking = None
         self.retriever: TfidfRetriever | None = None
@@ -159,7 +159,23 @@ class KnowledgeBaseService:
                 self._ranking = cached
             ranking = cached[1]
             results = retriever.search(question, max(top_k, 20))
-            if strategy.startswith("hybrid"):
+            if strategy.startswith("rrf"):
+                tfidf_rank = {item["chunk_uid"]: rank for rank, item in enumerate(results, 1)}
+                scores = ranking.bm25(question)
+                lexical_order = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)
+                lexical_rank = {retriever.chunks[index].chunk_uid: rank
+                                for rank, index in enumerate((index for index in lexical_order if scores[index] > 0), 1)}
+                by_uid = {item["chunk_uid"]: item for item in results}
+                chunk_by_uid = {chunk.chunk_uid: chunk for chunk in retriever.chunks}
+                for uid in lexical_rank:
+                    if uid not in by_uid:
+                        by_uid[uid] = {"score": 0.0, **asdict(chunk_by_uid[uid])}
+                results = []
+                for uid, item in by_uid.items():
+                    item["score"] = (1 / (60 + tfidf_rank[uid]) if uid in tfidf_rank else 0) + \
+                        (1 / (60 + lexical_rank[uid]) if uid in lexical_rank else 0)
+                    results.append(item)
+            elif strategy.startswith("hybrid"):
                 scores = ranking.bm25(question)
                 by_index = {item["chunk_id"]: item for item in results}
                 for index in sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:20]:

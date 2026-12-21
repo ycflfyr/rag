@@ -92,6 +92,8 @@ def main():
         "hybrid": [0.09, 0.10, 0.11, 0.12, 0.13],
         "rerank": [0.09, 0.10, 0.11, 0.12, 0.13],
         "hybrid_rerank": [0.09, 0.11, 0.13, 0.15, 0.17],
+        "rrf": [0.015, 0.02, 0.025, 0.03, 0.035],
+        "rrf_rerank": [0.015, 0.02, 0.025, 0.03, 0.035],
     }.items():
         for threshold in thresholds:
             service = KnowledgeBaseService(replace(

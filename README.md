@@ -9,6 +9,7 @@
 ## 功能亮点
 
 - 支持 `.txt`、`.md`，并可选导入 `.pdf`、`.docx`。
+- DOCX 解析包含正文、表格、页眉与页脚；PDF 尽量保留页面布局并保留页码。扫描版 PDF 仍需 OCR 才能检索。
 - 基于 TF-IDF 的本地检索，不依赖外部服务或 API Key。
 - 回答附来源文件、片段编号、相关度及证据摘录。
 - 浏览器页面支持上传、重建知识库、提问和查看引用。
@@ -49,6 +50,14 @@ macOS / Linux：
 首页：http://127.0.0.1:8000 。API 文档：http://127.0.0.1:8000/docs 。若未手动构建索引，服务启动时会自动构建。
 
 配置见 `.env.example`：`DOCS_DIR` 文档目录、`INDEX_PATH` 索引路径、`TOP_K` 返回片段数、`CHUNK_SIZE` 分块字符数、`CHUNK_OVERLAP` 分块重叠字符数。相对路径按项目目录解析。
+
+真实模型在线冒烟测试需要在服务端 `.env` 或当前进程环境配置 `LLM_API_KEY`（或兼容变量 `OPENAI_API_KEY`），以及正确的 `LLM_BASE_URL`、`LLM_MODEL`。这会产生供应商费用，需显式确认后运行：
+
+    python scripts/run_real_llm_acceptance.py --confirm-billable
+
+脚本只保存模型/主机、耗时、可用 Token 用量、引用 ID 校验和预期短语校验，不保存密钥或答案正文。没有密钥时它会报告阻塞并且不发请求。
+
+检索策略可用 `RETRIEVAL_STRATEGY=hybrid` 配置 TF-IDF 与 BM25 混合召回。RRF 作为实验策略支持 `rrf` 与 `rrf_rerank`，需先用 `python scripts/run_v3_retrieval.py --out tests/results/retrieval_rrf_experiment.json` 在固定基准上比较；当前实验显示 RRF 对无答案问题拒答不足，因此不推荐直接用作默认策略。企业问题集接入规范见 `tests/data/ENTERPRISE_EVAL_DATASET_GUIDE.md`。
 
 开发时同时运行 FastAPI 和 `npm --prefix frontend run dev`，并打开 Vite 打印的地址（默认 `http://127.0.0.1:5173/ui/`）。开发代理默认转发到 `http://127.0.0.1:8000`，可在启动 Vite 前设置 `RAG_API_TARGET`。
 

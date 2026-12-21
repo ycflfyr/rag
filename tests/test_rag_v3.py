@@ -54,3 +54,25 @@ class ProviderMetricsTests(unittest.TestCase):
     def test_model_prose_without_citations_becomes_refusal(self):
         self.assertEqual(validate_llm_answer({"answer": "unverified fact", "claims": []}, self.evidence),
                          (REFUSAL, []))
+
+
+class ReciprocalRankFusionTests(unittest.TestCase):
+    def test_rrf_returns_stable_scores_and_keeps_lexical_only_hits(self):
+        from dataclasses import replace
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from rag_system.config import settings
+        from rag_system.service import KnowledgeBaseService
+
+        with TemporaryDirectory() as directory:
+            config = replace(settings, docs_dir=Path(directory) / "docs", index_path=Path(directory) / "index",
+                             llm_enabled=False, retrieval_strategy="rrf", min_score=0)
+            config.ensure_dirs()
+            service = KnowledgeBaseService(config)
+            service.add_uploaded_file("policy.txt", "异地差旅出发前需要提交审批，流程编号 TR-882。".encode())
+            service.rebuild()
+            first = service.candidates("差旅 TR-882", 5)
+            second = service.candidates("差旅 TR-882", 5)
+            self.assertTrue(first)
+            self.assertEqual([item["chunk_uid"] for item in first], [item["chunk_uid"] for item in second])
+            self.assertTrue(all(item["score"] > 0 for item in first))

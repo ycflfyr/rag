@@ -27,10 +27,40 @@ def _read_file(path: Path) -> list[tuple[str, int | None]]:
         return [(path.read_text(encoding="utf-8"), None)]
     if suffix == ".pdf":
         from pypdf import PdfReader
-        return [(page.extract_text() or "", page_number) for page_number, page in enumerate(PdfReader(str(path)).pages, start=1)]
+        pages = []
+        for page_number, page in enumerate(PdfReader(str(path)).pages, start=1):
+            try:
+                text = page.extract_text(extraction_mode="layout") or ""
+            except TypeError:  # Compatibility with older pypdf versions.
+                text = page.extract_text() or ""
+            pages.append((text, page_number))
+        return pages
     if suffix == ".docx":
         from docx import Document
-        return [("\n".join(paragraph.text for paragraph in Document(str(path)).paragraphs), None)]
+        from docx.table import Table
+        from docx.text.paragraph import Paragraph
+
+        document = Document(str(path))
+        blocks = []
+        # Iterate the body XML to preserve paragraph/table order. Reading only
+        # document.paragraphs silently dropped policies stored in Word tables.
+        for child in document.element.body.iterchildren():
+            if child.tag.endswith("}p"):
+                text = Paragraph(child, document).text.strip()
+                if text:
+                    blocks.append(text)
+            elif child.tag.endswith("}tbl"):
+                table = Table(child, document)
+                for row in table.rows:
+                    cells = [re.sub(r"\s+", " ", cell.text).strip() for cell in row.cells]
+                    if any(cells):
+                        blocks.append(" | ".join(cells))
+        for section_index, section in enumerate(document.sections, 1):
+            for label, part in (("页眉", section.header), ("页脚", section.footer)):
+                text = "\n".join(paragraph.text.strip() for paragraph in part.paragraphs if paragraph.text.strip())
+                if text:
+                    blocks.append(f"[{label} {section_index}]\n{text}")
+        return [("\n".join(blocks), None)]
     raise ValueError(f"暂不支持的文件类型: {path.suffix}")
 
 def _normalize(text: str) -> str:

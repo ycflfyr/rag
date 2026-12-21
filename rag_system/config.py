@@ -5,13 +5,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-_MODEL_KEY = os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENAI_API_KEY", "").strip()
 
 try:
     from dotenv import load_dotenv
     load_dotenv(ROOT_DIR / ".env")
 except ImportError:
     pass
+
+# Read credentials after loading the project .env file. Reading them before
+# load_dotenv silently left the configured provider unkeyed for local runs.
+_MODEL_KEY = os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENAI_API_KEY", "").strip()
 
 def _path_from_env(name: str, default: Path) -> Path:
     value = os.getenv(name)
