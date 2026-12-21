@@ -31,8 +31,11 @@ function related(answer: Answer) {
   </article>
 </template>
 <style scoped>
-.turn { display:grid; gap:14px; margin:12px 0 24px; }
-.question { justify-self:end; max-width:88%; background:var(--accent-soft); padding:9px 13px; border-radius:8px; }
-h2 { margin:0 0 7px; font-size:14px; } small { color:var(--muted); font-weight:500; margin-left:5px; }
-.answer { line-height:1.8; }
+.turn { display:grid; gap:12px; margin:16px 0 30px; }
+.question { justify-self:end; max-width:82%; background:var(--accent); color:#fff; padding:10px 14px; border-radius:15px 15px 4px 15px; box-shadow:0 4px 12px #5142c520; font-size:13px; }
+.turn > div { max-width:92%; padding:14px 16px 15px; background:#fff; border:1px solid #ecebf0; border-radius:4px 15px 15px 15px; box-shadow:0 5px 18px #28243d08; }
+h2 { margin:0 0 8px; font-size:13px; } small { color:var(--muted); font-weight:500; margin-left:5px; }
+.answer { line-height:1.85; color:#363943; font-size:13px; }
+.turn .button { margin-top:9px; }
+@media(max-width:740px) { .question,.turn > div { max-width:94%; } }
 </style>

@@ -22,12 +22,14 @@ defineProps<{ title?: string; entries: Evidence[]; ranked?: boolean }>()
   </section>
 </template>
 <style scoped>
-.evidence { margin-top:14px; } h3 { font-size:13px; margin:0 0 8px; }
-details { border:1px solid var(--line); border-radius:8px; margin-bottom:6px; }
-summary { display:flex; align-items:center; gap:7px; cursor:pointer; padding:9px; list-style:none; font-size:13px; }
+.evidence { margin-top:18px; } h3 { font-size:11px; color:#777a86; letter-spacing:.04em; text-transform:uppercase; margin:0 0 9px; }
+details { border:1px solid #ecebf0; background:#fff; border-radius:12px; margin-bottom:8px; overflow:hidden; transition:border-color .16s,box-shadow .16s; }
+details[open] { border-color:#d9d4f5; box-shadow:0 5px 16px #3d32800d; }
+summary { display:flex; align-items:center; gap:8px; cursor:pointer; padding:11px 12px; list-style:none; font-size:12px; }
 summary::-webkit-details-marker { display:none; }
 summary strong { min-width:0; overflow-wrap:anywhere; } summary > svg { flex:none; color:var(--accent); }
 summary .muted { font-size:11px; } .rank { white-space:nowrap; } .chevron { margin-left:auto; }
-details[open] .chevron { transform:rotate(180deg); } summary:hover { background:var(--rail); }
-.excerpt { padding:10px 12px; border-top:1px solid var(--line); } .excerpt .muted { margin-bottom:6px; overflow-wrap:anywhere; }
+details[open] .chevron { transform:rotate(180deg); } summary:hover { background:#faf9fd; }
+.excerpt { padding:12px 13px 14px; border-top:1px solid #f0eff3; background:#fcfbfd; } .excerpt .muted { margin-bottom:7px; overflow-wrap:anywhere; font-size:11px; }
+.excerpt .verbatim { color:#424550; font-size:12px; line-height:1.75; }
 </style>
